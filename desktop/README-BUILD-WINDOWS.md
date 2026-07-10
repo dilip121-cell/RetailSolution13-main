@@ -165,12 +165,12 @@ git push -u origin main
 Then at <https://github.com/settings/tokens/new>:
 - Choose **Tokens (classic) → Generate new token**
 - Scope: **`repo`** (full)
-- Click **Generate**, copy the `ghp_…` value.
+- Click **Generate**, copy the `your GitHub token` value.
 
 In PowerShell set it for the current session only:
 
 ```powershell
-$env:GH_TOKEN="ghp_your_token_here"
+$env:GH_TOKEN="YOUR_GITHUB_TOKEN_HERE"
 ```
 
 ### 5d. Publish!
@@ -194,7 +194,7 @@ Whenever you change code and want everyone to receive the new version:
 2. Bump the version in `desktop\package.json` (e.g. `1.0.0` → `1.0.1`).
 3. In PowerShell:
    ```powershell
-   $env:GH_TOKEN="ghp_your_token_here"   # again if new terminal
+   $env:GH_TOKEN="YOUR_GITHUB_TOKEN_HERE"   # again if new terminal
    cd C:\rsoln\desktop
    npm run publish
    ```

@@ -93,7 +93,7 @@ npm run dist
 ## How to push an update to all installed copies
 ```powershell
 # bump version in desktop\package.json (1.0.0 → 1.0.1)
-$env:GH_TOKEN="ghp_..."
+$env:GH_TOKEN="YOUR_GITHUB_TOKEN_HERE"
 cd C:\rsoln\desktop
 npm run publish
 ```
