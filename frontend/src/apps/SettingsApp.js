@@ -928,7 +928,92 @@ function DesktopAppPanel({ textSub, subPanel, isDarkMode }) {
     }
   }, [isDesktop]);
 
-  if (!isDesktop) return null;
+  // Helper — declared BEFORE the early-return branch below so it's available
+  // in preview mode too (function expressions aren't hoisted like `function`
+  // declarations, so referencing it before this line throws
+  // "Cannot access 'humanInterval' before initialization").
+  const humanInterval = (m) => {
+    if (m < 60) return `${m} min`;
+    const h = m / 60;
+    return Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`;
+  };
+
+  if (!isDesktop) {
+    // Preview mode — the panel isn't functional in the browser (no local
+    // backend, no local filesystem access) but we still render the UI so
+    // the shopkeeper can SEE what they'll get after building the .exe.
+    // Buttons are disabled with a hint on hover.
+    return (
+      <div className={`p-4 rounded-lg border ${subPanel}`} data-testid="settings-desktop-panel-preview">
+        <div className={`text-xs font-semibold uppercase tracking-wide ${textSub} mb-2 flex items-center gap-2`}>
+          <Monitor className="w-4 h-4" /> Desktop App
+          <span className={`ml-2 normal-case tracking-normal text-[10px] px-2 py-0.5 rounded-full ${isDarkMode ? 'bg-amber-500/20 text-amber-300' : 'bg-amber-100 text-amber-800'}`}>
+            Web preview — buttons work only in the installed Windows app
+          </span>
+        </div>
+        <div className={`text-[12px] mb-3 ${textSub}`}>
+          After you build and install <b>Retail Solutions Setup 1.0.0.exe</b>,
+          this panel becomes fully live: the two buttons below open the exact
+          folder on the shopkeeper's PC where the auto-save JSON files land,
+          and the schedule dropdown controls how often those files are written.
+        </div>
+        <div className={`mb-2`}>
+          <div className={`text-[10px] uppercase tracking-wide ${textSub} mb-0.5`}>Data folder (database, uploads, logs) — sample path</div>
+          <div className={`text-[11px] font-mono break-all ${textSub}`}>C:\Users\&lt;you&gt;\AppData\Roaming\Retail Solutions\</div>
+        </div>
+        <div className={`mb-2`}>
+          <div className={`text-[10px] uppercase tracking-wide ${textSub} mb-0.5`}>Snapshots folder (auto-backups — will keep last {maxSnaps})</div>
+          <div className={`text-[11px] font-mono break-all ${textSub}`}>C:\Users\&lt;you&gt;\AppData\Roaming\Retail Solutions\snapshots\</div>
+        </div>
+
+        <div className={`mt-4 p-3 rounded-lg border ${isDarkMode ? 'bg-slate-900/40 border-slate-700' : 'bg-white border-slate-200'}`}>
+          <div className={`text-[11px] font-semibold uppercase tracking-wide ${textSub} mb-2`}>Auto-save Schedule (preview)</div>
+          <label className={`text-xs font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>How often to auto-save</label>
+          <select
+            value={intervalMin}
+            onChange={(e) => setIntervalMin(parseInt(e.target.value, 10))}
+            data-testid="settings-autosave-interval-select"
+            className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${isDarkMode ? 'bg-slate-800 text-slate-100 border-slate-600' : 'bg-white text-slate-900 border-slate-300'}`}
+          >
+            {INTERVAL_PRESETS.map((p) => (
+              <option key={p.value} value={p.value}>{p.label}</option>
+            ))}
+          </select>
+          <div className={`text-[11px] mt-1 ${textSub}`}>
+            Current: every <b>{humanInterval(intervalMin)}</b>. Once installed,
+            the change applies immediately and survives restarts.
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 mt-3">
+          <button
+            disabled
+            data-testid="settings-desktop-snapshot-now-btn"
+            title="Only works inside the installed .exe"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm opacity-50 cursor-not-allowed ${isDarkMode ? 'bg-sky-500/20 text-sky-300' : 'bg-sky-50 text-sky-700 border border-sky-100'}`}
+          >
+            <Save className="w-4 h-4" /> Take Snapshot Now
+          </button>
+          <button
+            disabled
+            data-testid="settings-desktop-open-data-folder-btn"
+            title="Only works inside the installed .exe"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm opacity-50 cursor-not-allowed ${isDarkMode ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-50 text-emerald-700 border border-emerald-100'}`}
+          >
+            <Database className="w-4 h-4" /> Open Data Folder
+          </button>
+          <button
+            disabled
+            data-testid="settings-desktop-open-snapshot-folder-btn"
+            title="Only works inside the installed .exe"
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm opacity-50 cursor-not-allowed ${isDarkMode ? 'bg-slate-700 text-slate-200' : 'bg-slate-100 text-slate-700 border border-slate-200'}`}
+          >
+            <Upload className="w-4 h-4" /> Open Snapshot Folder
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const takeSnapshot = async () => {
     setBusy(true);
@@ -975,12 +1060,6 @@ function DesktopAppPanel({ textSub, subPanel, isDarkMode }) {
     } finally {
       setSavingCfg(false);
     }
-  };
-
-  const humanInterval = (m) => {
-    if (m < 60) return `${m} min`;
-    const h = m / 60;
-    return Number.isInteger(h) ? `${h} h` : `${h.toFixed(1)} h`;
   };
 
   return (
