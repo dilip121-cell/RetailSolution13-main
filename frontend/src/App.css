@@ -1,0 +1,196 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background: #0f172a;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #1e293b;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #475569;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #64748b;
+}
+
+/* Input focus styles */
+input:focus, select:focus, textarea:focus {
+  outline: none;
+}
+
+/* Table styles */
+table {
+  border-collapse: collapse;
+}
+
+/* Animation classes */
+.fade-in {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hover effects */
+.card-hover {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Calendar grid for attendance */
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+/* Status colors */
+.status-present {
+  background: #22c55e;
+}
+
+.status-absent {
+  background: #ef4444;
+}
+
+.status-leave {
+  background: #f59e0b;
+}
+
+.status-monday {
+  background: #3b82f6;
+}
+
+/* Print styles */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  
+  .no-print {
+    display: none !important;
+  }
+}
+
+
+/* ===== 3D Interactive Logout Button ===== */
+.logout-3d {
+  position: relative;
+  display: inline-flex;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  outline-offset: 4px;
+  transition: filter 250ms;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.logout-3d-shadow {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: hsl(0deg 0% 0% / 0.22);
+  will-change: transform;
+  transform: translateY(2px);
+  transition: transform 250ms cubic-bezier(.3, .7, .4, 1);
+  filter: blur(6px);
+}
+
+.logout-3d-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: linear-gradient(
+    to left,
+    hsl(0deg 80% 30%) 0%,
+    hsl(0deg 85% 38%) 8%,
+    hsl(0deg 85% 38%) 92%,
+    hsl(0deg 80% 30%) 100%
+  );
+}
+
+.logout-3d-front {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.4px;
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 55%, #dc2626 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), inset 0 -2px 0 rgba(0,0,0,0.18);
+  will-change: transform;
+  transform: translateY(-4px);
+  transition: transform 250ms cubic-bezier(.3, .7, .4, 1);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+  position: relative;
+  z-index: 1;
+}
+
+.logout-3d:hover {
+  filter: brightness(1.08);
+}
+
+.logout-3d:hover .logout-3d-front {
+  transform: translateY(-6px);
+  transition: transform 250ms cubic-bezier(.3, .7, .4, 1.5);
+}
+
+.logout-3d:hover .logout-3d-shadow {
+  transform: translateY(4px);
+  transition: transform 250ms cubic-bezier(.3, .7, .4, 1.5);
+}
+
+.logout-3d:active .logout-3d-front {
+  transform: translateY(-1px);
+  transition: transform 34ms;
+}
+
+.logout-3d:active .logout-3d-shadow {
+  transform: translateY(1px);
+  transition: transform 34ms;
+}
+
+.logout-3d:focus:not(:focus-visible) {
+  outline: none;
+}

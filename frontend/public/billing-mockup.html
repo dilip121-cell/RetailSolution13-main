@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Billing App · Dual-pane mockup v2</title>
+<meta name="viewport" content="width=1440" />
+<style>
+  :root{
+    /* Split the canvas into a lighter "work" zone (top) and a darker
+       "commit" zone (bottom) so the cashier's eye is naturally drawn to
+       the action at the bottom of the bill. */
+    --bg-top:#dbe1ec;        /* upper half — light grey  */
+    --bg-bottom:#1f2532;     /* lower half — darker grey */
+    --pane:#ffffff;
+    --pane-2:#f4f6fb;
+    --line:#cdd5e3;
+    --line-strong:#a4afc4;
+    --text:#101522;
+    --muted:#576275;
+    --accent:#0ea5e9;
+    --accent-2:#16a34a;
+    --warn:#d97706;
+    --bad:#e11d48;
+    --gold:#ca8a04;
+    --displayBg:#0a142b;
+    --displayInk:#f8fafc;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;font-family:'Inter',ui-sans-serif,system-ui,sans-serif;color:var(--text)}
+  body{
+    min-height:100vh;
+    /* Light grey on top, dark grey on bottom — single seamless background */
+    background:linear-gradient(180deg,var(--bg-top) 0%, var(--bg-top) 64%, var(--bg-bottom) 64%, var(--bg-bottom) 100%);
+    padding:24px 28px 28px;
+  }
+
+  /* ---- Top bar ---- */
+  .topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:12px}
+  .topbar .left{display:flex;align-items:center;gap:14px}
+  .logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(135deg,#0ea5e9,#7c3aed);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;letter-spacing:1px;box-shadow:0 8px 22px -8px #0ea5e966}
+  .top-title{font-size:20px;font-weight:800;letter-spacing:0.01em}
+  .top-sub{font-size:11px;color:var(--muted);letter-spacing:0.16em;text-transform:uppercase;font-weight:700}
+  .clock{background:#0ea5e91a;border:1px solid #0ea5e966;color:#0369a1;font-variant-numeric:tabular-nums;padding:10px 16px;border-radius:12px;font-weight:700;font-size:14px}
+  .quick{display:flex;gap:8px}
+  .quick button{background:#fff;border:1px solid var(--line);color:#374151;padding:10px 14px;border-radius:11px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;box-shadow:0 1px 0 #ffffff80}
+  .quick button.primary{background:linear-gradient(180deg,#16a34a,#15803d);border:none;color:#fff}
+  .quick button.warn{background:#fde68a;border-color:#fbbf24;color:#92400e}
+  .badge{display:inline-flex;gap:6px;align-items:center;background:#0ea5e91a;color:#0369a1;border:1px solid #0ea5e966;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
+
+  .shortcuts{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap}
+  .shortcuts span{background:#ffffff;border:1px solid var(--line);color:#475569;padding:6px 12px;border-radius:9px;font-size:12px;letter-spacing:0.04em;font-weight:600}
+  .shortcuts kbd{background:#0ea5e91a;color:#0369a1;padding:2px 7px;border-radius:5px;margin-right:6px;font-size:10px;font-weight:800}
+
+  /* ---- Workspace grid ---- */
+  .work{
+    display:grid;
+    grid-template-columns: 1fr 460px;
+    gap:18px;
+    align-items:start;     /* IMPORTANT — keeps right pane ending where its content ends */
+  }
+  .pane{
+    background:linear-gradient(180deg,var(--pane),var(--pane-2));
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:18px;
+    box-shadow:0 18px 36px -22px #1f253222;
+  }
+  .pane h2{margin:0 0 14px;font-size:11px;letter-spacing:0.22em;text-transform:uppercase;color:var(--muted);font-weight:800;display:flex;justify-content:space-between;align-items:center}
+  .pane h2 .right{font-size:10px;color:#7484a0;letter-spacing:0.12em}
+
+  /* ---- Cashier inputs row: Scan barcode + Size search ---- */
+  .input-row{display:grid;grid-template-columns:1.4fr 1fr;gap:10px;margin-bottom:14px}
+  .field{
+    display:flex;gap:10px;align-items:center;
+    background:#ffffff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;
+    transition:.18s;
+  }
+  .field:focus-within{border-color:var(--accent);box-shadow:0 0 0 4px #0ea5e933}
+  .field .icon{font-size:18px;color:#64748b}
+  .field input{flex:1;background:transparent;border:none;outline:none;color:var(--text);font-size:18px;font-weight:600;letter-spacing:0.04em;min-width:0}
+  .field .kbd{background:#eef2ff;color:#4f46e5;border:1px solid #c7d2fe;border-radius:6px;padding:3px 7px;font-size:10px;letter-spacing:0.08em;font-weight:800}
+  .field .l{font-size:10px;color:#94a3b8;letter-spacing:0.18em;text-transform:uppercase;font-weight:800;margin-right:4px}
+
+  /* Quick item tiles */
+  .picker{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .picker .tile{background:#ffffff;border:1px solid var(--line);border-radius:13px;padding:12px;cursor:pointer;transition:.18s;display:flex;flex-direction:column;gap:6px}
+  .picker .tile:hover{border-color:#0ea5e966;transform:translateY(-1px);box-shadow:0 6px 16px -10px #0ea5e966}
+  .picker .tile .name{font-weight:700;font-size:14px;color:#0f172a}
+  .picker .tile .meta{color:var(--muted);font-size:11px;letter-spacing:0.03em}
+  .picker .tile .price{font-weight:800;color:var(--gold);font-size:15px;letter-spacing:0.04em}
+
+  /* Cart */
+  .cart{background:#ffffff;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .cart .head, .cart .row{display:grid;grid-template-columns: 30px 1.6fr 60px 120px 130px 26px;gap:10px;padding:12px 14px;align-items:center;font-size:14px}
+  .cart .head{background:#eef2f7;color:#475569;font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:800}
+  .cart .row + .row{border-top:1px dashed #cbd5e1}
+  .cart .row .name{font-weight:700;color:#0f172a}
+  .cart .row .sub{font-size:11px;color:#64748b;margin-top:2px}
+  .cart .qty{display:inline-flex;align-items:center;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;overflow:hidden}
+  .cart .qty span{padding:6px 12px;font-weight:800;font-size:14px}
+  .cart .qty button{background:transparent;border:none;color:#475569;width:30px;height:34px;cursor:pointer;font-size:18px;font-weight:700}
+  .cart .qty button:hover{background:#e2e8f0;color:#0f172a}
+  .cart .row .amt{font-weight:800;color:#92400e;text-align:right;font-variant-numeric:tabular-nums;font-size:15px}
+  .cart .row .del{background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:18px}
+  .cart .row:hover{background:#f8fafc}
+
+  /* Totals strip - sub total, discount, grand total */
+  .cart-totals{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:10px;margin-top:14px}
+  .stat{background:#ffffff;border:1px solid var(--line);border-radius:13px;padding:12px 14px}
+  .stat .l{font-size:10px;letter-spacing:0.18em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:800}
+  .stat .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}
+  .stat.grand{background:linear-gradient(180deg,#fef3c7,#fde68a);border-color:#ca8a04}
+  .stat.grand .v{color:#7c2d12;font-size:24px}
+
+  /* ---- Customer display (right) ---- */
+  .display{
+    background:radial-gradient(900px 600px at 50% -20%, #1e3a8a4d, transparent), linear-gradient(180deg,#0a142b,#06122a);
+    border:1px solid #1d2a4d;border-radius:18px;padding:22px;display:flex;flex-direction:column;color:var(--displayInk);
+  }
+  .display .brand{font-size:11px;letter-spacing:0.32em;text-transform:uppercase;color:#7dd3fc;font-weight:700;text-align:center}
+  .display .firm{font-size:30px;font-weight:900;letter-spacing:0.02em;text-align:center;margin:2px 0 12px;background:linear-gradient(180deg,#fff,#fef9c3);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .display .hello{font-size:13px;color:#cbd5e1;text-align:center;margin-bottom:14px}
+  .display .ticker{display:flex;flex-direction:column;gap:10px;padding:0 4px}
+  .display .ticker .line{display:flex;justify-content:space-between;align-items:center;background:#0b1631bb;border:1px solid #1d2a4d;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700}
+  .display .ticker .line .name{display:flex;align-items:center;gap:10px}
+  .display .ticker .line .name .pill{font-size:10px;background:#facc1522;color:#facc15;padding:2px 8px;border-radius:999px;letter-spacing:0.08em;font-weight:800}
+  .display .ticker .line .v{color:#facc15;font-variant-numeric:tabular-nums}
+  .display .totalbar{display:flex;justify-content:space-between;align-items:center;margin-top:18px;padding:18px 22px;border-radius:18px;background:linear-gradient(180deg,#1e293b,#0a142b);border:1px solid #facc1566;box-shadow:inset 0 -2px 0 #facc1533}
+  .display .totalbar .l{font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:0.2em;font-weight:800}
+  .display .totalbar .v{font-size:38px;font-weight:900;color:#facc15;font-variant-numeric:tabular-nums}
+  .display .footer-display{margin-top:14px;text-align:center;color:#94a3b8;font-size:12px;line-height:1.5}
+  .display .footer-display .pts{color:#22c55e;font-weight:800}
+
+  /* ---- Pay bar (bottom, dark zone) ---- */
+  .paybar{margin-top:22px;display:grid;grid-template-columns: 1fr 1fr 1fr 1.5fr;gap:12px}
+  .paybtn{padding:18px 18px;border-radius:14px;border:1px solid #34384a;background:#2a2f3e;color:#e2e8f0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;cursor:pointer;transition:.18s;box-shadow:0 8px 22px -16px #00000088}
+  .paybtn:hover{transform:translateY(-1px);background:#323847}
+  .paybtn .l{font-size:11px;letter-spacing:0.2em;color:#9aa3b6;text-transform:uppercase;font-weight:800}
+  .paybtn .v{font-size:18px;font-weight:800;letter-spacing:0.02em}
+  .paybtn.cash{border-color:#22c55e88}
+  .paybtn.card{border-color:#7dd3fc88}
+  .paybtn.upi{border-color:#a78bfa88}
+  .paybtn.complete{background:linear-gradient(180deg,#22c55e,#15803d);border:none;color:#06210f;align-items:center;justify-content:center;text-align:center;flex-direction:row;gap:10px;font-size:22px;font-weight:900;letter-spacing:0.04em}
+  .paybtn.complete:hover{background:linear-gradient(180deg,#16a34a,#166534)}
+
+  /* ---- Stock popup ---- */
+  .popup-mask{
+    position:fixed;inset:0;background:#0f172acc;display:flex;align-items:center;justify-content:center;padding:24px;z-index:50;
+  }
+  .popup{
+    width:560px;max-width:100%;background:#fff;border-radius:18px;overflow:hidden;border:1px solid #cbd5e1;box-shadow:0 40px 80px -30px #00000088;
+    transform:translateY(0);
+  }
+  .popup .head{display:flex;justify-content:space-between;align-items:flex-start;padding:18px 22px;border-bottom:1px solid #e2e8f0;background:linear-gradient(180deg,#f8fafc,#eef2f7)}
+  .popup .head .l1{font-size:11px;color:#64748b;letter-spacing:0.18em;text-transform:uppercase;font-weight:800}
+  .popup .head .l2{font-size:22px;font-weight:900;color:#0f172a;letter-spacing:0.01em}
+  .popup .head .l3{font-size:12px;color:#475569;margin-top:2px}
+  .popup .close{background:transparent;border:none;color:#475569;font-size:22px;cursor:pointer}
+  .popup .body{padding:18px 22px}
+  .popup .tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+  .popup .tiles .tile{background:#f1f5f9;border:1px solid #cbd5e1;border-radius:12px;padding:12px;text-align:center}
+  .popup .tiles .tile .l{font-size:10px;color:#475569;letter-spacing:0.18em;text-transform:uppercase;font-weight:800}
+  .popup .tiles .tile .v{font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;margin-top:4px}
+  .popup .tiles .tile.in   .v{color:#15803d}
+  .popup .tiles .tile.sold .v{color:#b91c1c}
+  .popup .tiles .tile.ret  .v{color:#b45309}
+  .popup .tiles .tile.mrp  .v{color:#0f172a}
+  .popup table{width:100%;border-collapse:collapse;font-size:13px}
+  .popup table th{background:#eef2f7;color:#334155;text-transform:uppercase;letter-spacing:0.14em;font-size:10px;font-weight:800;padding:8px 10px;text-align:left}
+  .popup table td{padding:9px 10px;border-top:1px solid #e2e8f0}
+  .popup .foot{padding:14px 22px;display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #e2e8f0;background:#f8fafc}
+  .popup .foot button{padding:9px 16px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;font-weight:700;cursor:pointer}
+  .popup .foot button.primary{background:linear-gradient(180deg,#0ea5e9,#0284c7);border:none;color:#fff}
+
+  .footer-note{margin-top:22px;text-align:center;color:#9aa3b6;font-size:12px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="left">
+    <div class="logo">RS</div>
+    <div>
+      <div class="top-title">Billing — Dual-pane <span class="badge">Mockup v2</span></div>
+      <div class="top-sub">M. J. Collection · Counter 1</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="clock">Wed 25 Jun · 16 : 04</div>
+    <div class="quick">
+      <button>↺ New</button>
+      <button class="warn">▣ Hold</button>
+      <button class="primary">⌘ Sales History</button>
+    </div>
+  </div>
+</div>
+
+<div class="shortcuts">
+  <span><kbd>F2</kbd>New Bill</span>
+  <span><kbd>F3</kbd>Add Customer</span>
+  <span><kbd>F4</kbd>Discount</span>
+  <span><kbd>F6</kbd>Hold</span>
+  <span><kbd>F7</kbd>Stock Lookup</span>
+  <span><kbd>F8</kbd>Pay</span>
+  <span><kbd>F12</kbd>Reprint</span>
+  <span><kbd>Esc</kbd>Cancel</span>
+</div>
+
+<div class="work">
+
+  <!-- LEFT PANE: cashier console -->
+  <div class="pane">
+    <h2>Cashier console <span class="right">Bill #2026-27/CA-767</span></h2>
+
+    <!-- Inputs: Scan to add + Size search to lookup stock -->
+    <div class="input-row">
+      <label class="field" title="Scan or type to add an item to the cart">
+        <span class="icon">🛒</span>
+        <span class="l">Add</span>
+        <input value="Scan barcode or type item…" />
+        <span class="kbd">Enter</span>
+      </label>
+      <label class="field" title="Stock lookup — does NOT add to cart, opens stock popup">
+        <span class="icon">🔍</span>
+        <span class="l">Stock</span>
+        <input value="14572007" placeholder="Barcode for stock check" />
+        <span class="kbd">F7</span>
+      </label>
+    </div>
+
+    <!-- Quick item tiles -->
+    <div class="picker">
+      <div class="tile"><div class="name">Jeans Slim</div><div class="meta">PEPER · N.FIT</div><div class="price">₹1,399</div></div>
+      <div class="tile"><div class="name">Shirt Plain</div><div class="meta">YAGYOM · F.SLIM</div><div class="price">₹999</div></div>
+      <div class="tile"><div class="name">Shirt Checks</div><div class="meta">YAGYOM · F.SLIM</div><div class="price">₹999</div></div>
+      <div class="tile"><div class="name">Kurta</div><div class="meta">BRAND · REG</div><div class="price">₹1,299</div></div>
+    </div>
+
+    <!-- Cart -->
+    <div class="cart">
+      <div class="head">
+        <span>#</span><span>Item</span><span style="text-align:center">SP</span>
+        <span style="text-align:center">Qty</span><span style="text-align:right">Amount</span><span></span>
+      </div>
+      <div class="row">
+        <span>1</span>
+        <span>
+          <div class="name">JEANS · Size 34</div>
+          <div class="sub">PEPER · N.FIT · BC 14572007</div>
+        </span>
+        <span style="text-align:center">3</span>
+        <span><span class="qty"><button>−</button><span>1</span><button>＋</button></span></span>
+        <span class="amt">₹1,259.00<div class="sub" style="color:#94a3b8">MRP 1399 · 10% off</div></span>
+        <button class="del">×</button>
+      </div>
+      <div class="row">
+        <span>2</span>
+        <span>
+          <div class="name">SHIRT PLAIN · Size M</div>
+          <div class="sub">YAGYOM · F.SLIM · BC 14572044</div>
+        </span>
+        <span style="text-align:center">5</span>
+        <span><span class="qty"><button>−</button><span>2</span><button>＋</button></span></span>
+        <span class="amt">₹1,798.20<div class="sub" style="color:#94a3b8">MRP 999 × 2 · 10% off</div></span>
+        <button class="del">×</button>
+      </div>
+      <div class="row">
+        <span>3</span>
+        <span>
+          <div class="name">KURTA · Size L</div>
+          <div class="sub">BRAND · REG · BC 14572066</div>
+        </span>
+        <span style="text-align:center">3</span>
+        <span><span class="qty"><button>−</button><span>1</span><button>＋</button></span></span>
+        <span class="amt">₹1,169.10<div class="sub" style="color:#94a3b8">MRP 1299 · 10% off</div></span>
+        <button class="del">×</button>
+      </div>
+    </div>
+
+    <!-- Cart totals -->
+    <div class="cart-totals">
+      <div class="stat"><div class="l">Sub total</div><div class="v">₹3,697</div></div>
+      <div class="stat"><div class="l">Discount</div><div class="v" style="color:#b45309">-₹370</div></div>
+      <div class="stat grand"><div class="l">Grand total</div><div class="v">₹4,226.30</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT PANE: customer-facing display — ends with subtotal level on the left -->
+  <div class="pane" style="padding:14px;background:transparent;border:none;box-shadow:none">
+    <h2 style="padding:0 6px">Customer display <span class="right">Second monitor</span></h2>
+    <div class="display">
+      <div class="brand">|| SHREE ||</div>
+      <div class="firm">M. J. COLLECTION</div>
+      <div class="hello">Welcome, Riya 👋 — your order so far</div>
+
+      <div class="ticker">
+        <div class="line"><div class="name"><span class="pill">×1</span> JEANS — Size 34</div><div class="v">₹1,259</div></div>
+        <div class="line"><div class="name"><span class="pill">×2</span> SHIRT PLAIN — Size M</div><div class="v">₹1,798.20</div></div>
+        <div class="line"><div class="name"><span class="pill">×1</span> KURTA — Size L</div><div class="v">₹1,169.10</div></div>
+      </div>
+
+      <div class="totalbar">
+        <div class="l">To pay</div>
+        <div class="v">₹4,226.30</div>
+      </div>
+
+      <div class="footer-display">
+        You'll earn <span class="pts">+42 points</span> on this bill · Loyalty balance after sale <b style="color:#fff">286 pts</b>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Pay bar (bottom dark zone, full width) -->
+<div class="paybar">
+  <div class="paybtn cash"><div class="l">F8 · Cash</div><div class="v">₹4,226.30</div></div>
+  <div class="paybtn card"><div class="l">F9 · Card</div><div class="v">Swipe / PIN</div></div>
+  <div class="paybtn upi"><div class="l">F10 · UPI</div><div class="v">Show QR</div></div>
+  <div class="paybtn complete">▶ Complete &amp; Print</div>
+</div>
+
+<div class="footer-note">
+  Dual-pane v2 · upper canvas light grey · lower canvas darker · cashier console (left) + customer display (right, ends at sub-total height) · new Stock Lookup field opens the popup below
+</div>
+
+<!-- Mock stock-lookup popup (live) -->
+<div class="popup-mask">
+  <div class="popup">
+    <div class="head">
+      <div>
+        <div class="l1">Stock lookup · barcode</div>
+        <div class="l2">14572007</div>
+        <div class="l3">JEANS — Size 34 · PEPER · N.FIT · MRP ₹1,399</div>
+      </div>
+      <button class="close" title="Esc">×</button>
+    </div>
+    <div class="body">
+      <div class="tiles">
+        <div class="tile in"><div class="l">In Stock</div><div class="v">7</div></div>
+        <div class="tile sold"><div class="l">Sold</div><div class="v">3</div></div>
+        <div class="tile ret"><div class="l">Returned</div><div class="v">0</div></div>
+        <div class="tile mrp"><div class="l">MRP</div><div class="v">₹1,399</div></div>
+      </div>
+
+      <!-- Per-bill (per-batch) rows mirroring the Stock Report Summary tab.
+           One row per unique (Party + Purchase Price + Discount) combination
+           the scanned barcode appears in. -->
+      <table>
+        <thead>
+          <tr>
+            <th>Party</th><th>Inv. / Bill</th><th>Pur. Price</th><th>Disc</th>
+            <th>Net</th><th>Inward</th><th>Sold</th><th>Ret.</th><th>In Stock</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><b>GAUTAM</b></td>
+            <td>INV-758<br/><span style="font-size:11px;color:#64748b">22-Jun · PO</span></td>
+            <td>₹899.00</td><td>10%</td>
+            <td><b>₹809.10</b></td>
+            <td>5</td><td style="color:#b91c1c;font-weight:700">2</td><td>0</td>
+            <td style="color:#15803d;font-weight:800">3</td>
+          </tr>
+          <tr>
+            <td><b>OM TRADING</b></td>
+            <td>INV-771<br/><span style="font-size:11px;color:#64748b">24-Jun · PO</span></td>
+            <td>₹925.00</td><td>8%</td>
+            <td><b>₹851.00</b></td>
+            <td>5</td><td style="color:#b91c1c;font-weight:700">1</td><td>0</td>
+            <td style="color:#15803d;font-weight:800">4</td>
+          </tr>
+        </tbody>
+      </table>
+      <div style="margin-top:10px;font-size:11px;color:#64748b;line-height:1.5">
+        Showing only the bills / purchase batches that contain barcode <b>14572007</b>.
+        Click a row to open the original Purchase entry.
+      </div>
+    </div>
+    <div class="foot">
+      <button>Close</button>
+      <button class="primary">Open in Stock Report</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
