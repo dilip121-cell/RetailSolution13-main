@@ -80,8 +80,8 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "REPLACE_WITH_YOUR_GITHUB_USER",
-        "repo": "REPLACE_WITH_YOUR_REPO_NAME",
+        "owner": "dilip121-cell",
+        "repo": "RetailSolution13-main",
         "releaseType": "release"
       }
     ]
