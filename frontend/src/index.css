@@ -1,0 +1,136 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ---- Brand typography utility -------------------------------------
+ * `.font-brand` is reserved for the "RETAIL SOLUTIONS" wordmark + any
+ * surface that needs to feel premium next to the metallic R&S monogram.
+ * Outfit (Google) — modern geometric sans with generous tracking. */
+.font-brand {
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-feature-settings: "ss01", "tnum";
+}
+
+/* ---- Admin Hub background ---------------------------------------
+ * Layered backdrop that feels premium next to the metallic R&S logo:
+ *   1) a deep blue radial glow in the top-right (echoes the logo)
+ *   2) a softer indigo glow in the bottom-left (compositional balance)
+ *   3) a faint dotted grid pattern for paper-like texture
+ *   4) the underlying gradient (slate → white → blue)
+ * Dark mode variant flips the palette to deep navy with cooler glows. */
+.hub-bg {
+  background-color: #f6f8fc;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.18), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgba(79, 70, 229, 0.14), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(186, 230, 253, 0.22), transparent 65%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><circle cx='1' cy='1' r='1' fill='%231e40af' fill-opacity='0.06'/></svg>"),
+    linear-gradient(135deg, #f8fafc 0%, #ffffff 35%, #eef4ff 100%);
+  background-attachment: fixed;
+}
+.hub-bg-dark {
+  background-color: #0b1220;
+  background-image:
+    radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.20), transparent 42%),
+    radial-gradient(circle at 8% 92%, rgba(99, 102, 241, 0.16), transparent 45%),
+    radial-gradient(circle at 50% 50%, rgba(30, 64, 175, 0.12), transparent 65%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><circle cx='1' cy='1' r='1' fill='%2393c5fd' fill-opacity='0.08'/></svg>"),
+    linear-gradient(135deg, #0b1220 0%, #0f1a2e 50%, #0a1530 100%);
+  background-attachment: fixed;
+}
+
+
+.brand-gradient-text {
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 25%, #60a5fa 50%, #2563eb 75%, #1e293b 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: #1e3a8a;
+}
+
+/* ---- Global contrast boost --------------------------------------
+ * Subtly darkens the most-frequently-used low-contrast text tones in
+ * LIGHT mode so retail-shop monitors (glossy, glare-prone) still read
+ * cleanly. We don't touch hex shades inside cards / badges; only the
+ * standalone label / hint tones (`text-gray-500`, `text-slate-400`,
+ * `text-gray-600`) that recur across apps. Dark mode is already
+ * high-contrast and is intentionally left alone. */
+@media (prefers-color-scheme: no-preference) {}
+:where(.text-gray-400, .text-slate-400) {
+  color: #475569;   /* slate-600 */
+}
+:where(.text-gray-500, .text-slate-500) {
+  color: #334155;   /* slate-700 */
+}
+:where(.text-gray-600, .text-slate-600) {
+  color: #1e293b;   /* slate-800 */
+}
+/* Restore high-contrast text on dark surfaces — dark cards / panels
+ * use slate-700-to-slate-900 backgrounds, so darkening the muted
+ * tones above would make them disappear. Re-elevate to slate-300/400. */
+:where(.bg-slate-800, .bg-slate-900, [class*="from-slate-9"], [class*="from-slate-8"]) :where(.text-gray-400, .text-slate-400, .text-gray-500, .text-slate-500) {
+  color: #cbd5e1;   /* slate-300 */
+}
+/* Stronger default input borders for legibility on light surfaces. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  border-color: #94a3b8;  /* slate-400 */
+}
+
+/* Global font scaling — managed at runtime by <ResolutionPicker /> (writes
+ * html.style.fontSize). 13px below is only a SSR / pre-hydration fallback so
+ * the first paint isn't oversized. */
+html {
+  font-size: 13px;
+}
+
+/* Hide the Emergent preview badge so the bottom-right corner of the app
+ * (SAVE / ADJUST buttons, totals strip) remains fully visible. */
+a[href*="emergent.sh"],
+a[href*="emergentagent"],
+#made-with-emergent,
+[id^="made-with"],
+[class*="made-with-emergent"],
+[class*="MadeWithEmergent"],
+[data-emergent-badge],
+.emergent-badge {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  opacity: 0 !important;
+}
+
+@layer base {
+  :root {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 217.2 91.2% 59.8%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 224.3 76.3% 48%;
+    --radius: 0.75rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground;
+  }
+}

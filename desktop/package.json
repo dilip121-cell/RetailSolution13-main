@@ -1,0 +1,89 @@
+{
+  "name": "rsoln-desktop",
+  "version": "1.0.0",
+  "description": "Retail Solutions Desktop (Windows)",
+  "author": {
+    "name": "Retail Solutions",
+    "email": "noreply@rsoln.local"
+  },
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "postinstall": "electron-builder install-app-deps",
+    "build:frontend": "cd ../frontend && yarn build",
+    "build:backend": "python -m PyInstaller --clean --noconfirm backend.spec --distpath dist-backend --workpath build-backend",
+    "prepare:all": "node scripts/prepare-resources.js",
+    "dist": "npm run build:frontend && npm run build:backend && npm run prepare:all && electron-builder --win --publish=never",
+    "publish": "npm run build:frontend && npm run build:backend && npm run prepare:all && electron-builder --win --publish=always"
+  },
+  "dependencies": {
+    "electron-log": "^5.1.7",
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.rsoln.desktop",
+    "productName": "Retail Solutions",
+    "asar": true,
+    "compression": "maximum",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "updater.js",
+      "snapshot.js",
+      "services.js",
+      "renderer/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/backend",
+        "to": "backend",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "resources/mongodb",
+        "to": "mongodb",
+        "filter": ["**/*"]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "publisherName": "Retail Solutions"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowElevation": true,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Retail Solutions",
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "uninstallDisplayName": "Retail Solutions"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "REPLACE_WITH_YOUR_GITHUB_USER",
+        "repo": "REPLACE_WITH_YOUR_REPO_NAME",
+        "releaseType": "release"
+      }
+    ]
+  }
+}

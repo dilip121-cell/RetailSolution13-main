@@ -1,0 +1,8 @@
+node_modules/
+release/
+dist-backend/
+build-backend/
+renderer/
+resources/backend/
+resources/mongodb/bin/
+*.log

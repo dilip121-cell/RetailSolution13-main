@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=1440,initial-scale=1" />
+<title>Billing — Option 2 · Retail-OS preview</title>
+<link rel="preconnect" href="https://rsms.me/">
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/instrument-serif@5.0.5/index.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5.0.14/index.css">
+<style>
+  :root{
+    --bg:#F7F7F5;
+    --bg-2:#FFFFFF;
+    --line:#E7E6E1;
+    --line-2:#EFEEE9;
+    --ink:#0F1113;
+    --ink-2:#3A3D42;
+    --ink-3:#8A8E95;
+    --accent:#111827;
+    --accent-2:#2b6cb0;
+    --success:#0C7A50;
+    --danger:#B01B2E;
+    --chip:#EFEDE6;
+    --shadow: 0 1px 0 rgba(15,17,19,0.04), 0 8px 24px -12px rgba(15,17,19,0.08);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-feature-settings:"cv11","ss01","ss03";-webkit-font-smoothing:antialiased}
+  .num{font-family:'JetBrains Mono',ui-monospace,monospace;font-feature-settings:"tnum"}
+  .serif{font-family:'Instrument Serif',serif;letter-spacing:.2px}
+  ::selection{background:#111827;color:#fff}
+
+  /* ------- top bar ------- */
+  .topbar{position:sticky;top:0;z-index:20;background:rgba(247,247,245,0.75);backdrop-filter:saturate(180%) blur(18px);-webkit-backdrop-filter:saturate(180%) blur(18px);border-bottom:1px solid var(--line)}
+  .topbar-inner{max-width:1440px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:20px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .brand-mark{width:30px;height:30px;border-radius:9px;background:#111827;display:grid;place-items:center;color:#fff;font-weight:700;letter-spacing:.5px;font-size:12px}
+  .brand-title{font-weight:600;font-size:14px;letter-spacing:-.01em}
+  .brand-sub{font-size:11px;color:var(--ink-3);letter-spacing:.08em;text-transform:uppercase;margin-top:1px}
+  .segbar{margin-left:auto;background:#EFEDE6;border-radius:10px;padding:3px;display:flex;gap:2px}
+  .segbar button{border:0;background:transparent;padding:7px 14px;border-radius:8px;font-weight:500;font-size:13px;color:var(--ink-2);cursor:pointer;transition:all .18s}
+  .segbar button.active{background:#fff;color:var(--ink);box-shadow:0 1px 0 rgba(15,17,19,.06),0 2px 6px rgba(15,17,19,.04)}
+  .kbd{font-family:'JetBrains Mono',monospace;font-size:11px;background:#fff;border:1px solid var(--line);color:var(--ink-3);padding:1px 6px;border-radius:5px;margin-left:6px}
+  .util{display:flex;gap:10px;align-items:center;color:var(--ink-2);font-size:13px}
+  .avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#111827,#3A3D42);color:#fff;display:grid;place-items:center;font-size:11px;font-weight:600}
+
+  /* ------- layout ------- */
+  .shell{max-width:1440px;margin:0 auto;padding:24px 28px 32px;display:grid;grid-template-columns:1fr 380px;gap:24px}
+  .card{background:var(--bg-2);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .card-pad{padding:22px 24px}
+  .card-head{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;border-bottom:1px solid var(--line-2)}
+  .card-head h3{margin:0;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+
+  /* ------- entry row (barcode) ------- */
+  .entry{display:grid;grid-template-columns:1fr 220px 220px;gap:14px;padding:22px 24px}
+  .field{display:flex;flex-direction:column;gap:6px}
+  .field label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .field .ctrl{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:14px;display:flex;align-items:center;gap:10px;transition:all .18s}
+  .field .ctrl:focus-within{border-color:#111827;box-shadow:0 0 0 4px rgba(17,24,39,.08)}
+  .field .ctrl input,.field .ctrl select{border:0;outline:0;background:transparent;flex:1;font:inherit;color:inherit}
+  .scan{color:var(--ink-3)}
+
+  /* ------- item list ------- */
+  .items{padding:0 0 6px}
+  .items table{width:100%;border-collapse:collapse}
+  .items thead th{text-align:left;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:12px 24px;border-bottom:1px solid var(--line-2);background:#FBFAF6}
+  .items tbody td{padding:16px 24px;border-bottom:1px solid var(--line-2);font-size:14px;vertical-align:middle}
+  .items tbody tr:hover td{background:#FBFAF6}
+  .items tbody tr .actions{opacity:0;transition:opacity .18s}
+  .items tbody tr:hover .actions{opacity:1}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--ink-3);background:var(--chip);border-radius:999px;padding:3px 9px;font-weight:500}
+  .sku-name{font-weight:600;letter-spacing:-.005em}
+  .sku-sub{font-size:12px;color:var(--ink-3);margin-top:2px}
+  .qty-cell{display:inline-flex;align-items:center;background:#F3F1EA;border-radius:9px;padding:2px;gap:0}
+  .qty-cell button{border:0;background:transparent;width:26px;height:26px;border-radius:7px;cursor:pointer;color:var(--ink-2)}
+  .qty-cell button:hover{background:#fff}
+  .qty-cell span{min-width:24px;text-align:center;font-weight:600}
+  .row-actions button{border:0;background:transparent;color:var(--ink-3);cursor:pointer;padding:6px;border-radius:6px}
+  .row-actions button:hover{background:#EEEDE7;color:var(--ink)}
+
+  /* ------- customer row ------- */
+  .cust{display:grid;grid-template-columns:1fr 1fr auto;gap:14px;padding:18px 24px;border-top:1px solid var(--line-2);background:#FBFAF6;border-radius:0 0 var(--radius) var(--radius)}
+  .btn{border:0;padding:12px 18px;border-radius:10px;font-weight:600;font-size:13px;cursor:pointer;letter-spacing:.01em;transition:all .18s;font-family:inherit}
+  .btn.primary{background:#111827;color:#fff}
+  .btn.primary:hover{background:#1F2937;transform:translateY(-1px);box-shadow:0 4px 14px rgba(17,24,39,.16)}
+  .btn.ghost{background:transparent;color:var(--ink-2);border:1px solid var(--line)}
+  .btn.ghost:hover{background:#fff;border-color:#111827;color:var(--ink)}
+
+  /* ------- summary side ------- */
+  .side{display:flex;flex-direction:column;gap:20px;position:sticky;top:78px;align-self:start}
+  .totals{padding:22px 22px 4px}
+  .totals .row{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px;color:var(--ink-2)}
+  .totals .row:last-child{border-bottom:0}
+  .totals .row .num{color:var(--ink)}
+  .totals .row.disc .num{color:var(--danger)}
+  .totals .grand{margin-top:6px;padding:18px 0 8px;border-top:1px solid var(--ink);display:flex;justify-content:space-between;align-items:baseline}
+  .totals .grand .label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+  .totals .grand .val{font-family:'JetBrains Mono',monospace;font-size:38px;letter-spacing:-.02em;font-weight:600;font-feature-settings:"tnum"}
+  .paymode{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 22px 20px}
+  .paymode button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:12px 10px;font:inherit;font-weight:600;font-size:13px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:space-between;transition:all .18s}
+  .paymode button:hover{border-color:var(--ink);transform:translateY(-1px)}
+  .paymode button.selected{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .paymode .k{font-family:'JetBrains Mono',monospace;font-size:10px;opacity:.6;font-weight:500}
+  .primary-strip{padding:0 22px 22px}
+  .primary-strip .btn{width:100%;padding:16px;font-size:15px}
+
+  /* ------- context bar (slides up on unsaved change) ------- */
+  .context-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:rgba(17,24,39,0.96);color:#fff;border-radius:14px;padding:12px 14px 12px 20px;display:flex;align-items:center;gap:14px;font-size:13px;box-shadow:0 20px 60px -12px rgba(17,24,39,.4),0 2px 6px rgba(0,0,0,.15);backdrop-filter:blur(24px);animation:slideup .4s cubic-bezier(.2,.9,.3,1.1)}
+  @keyframes slideup{from{transform:translate(-50%,20px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+  .context-bar .dot{width:8px;height:8px;border-radius:50%;background:#7CF3B4;box-shadow:0 0 0 3px rgba(124,243,180,.22)}
+  .context-bar .actions-bar{display:flex;gap:6px;margin-left:6px}
+  .context-bar .actions-bar button{background:rgba(255,255,255,.08);color:#fff;border:0;padding:8px 12px;border-radius:9px;font:inherit;font-size:12px;font-weight:600;cursor:pointer}
+  .context-bar .actions-bar button.primary{background:#fff;color:#111827}
+  .context-bar .actions-bar button:hover{background:rgba(255,255,255,.16)}
+  .context-bar .actions-bar button.primary:hover{background:#F0F0EC}
+
+  /* ------- micro utils ------- */
+  .row-flex{display:flex;align-items:center;gap:10px}
+  .divider-v{width:1px;height:20px;background:var(--line);margin:0 4px}
+  .hint{font-size:11px;color:var(--ink-3);margin-top:6px;letter-spacing:.02em}
+  .caret{color:var(--ink-3);font-size:10px}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-mark serif">R</div>
+      <div>
+        <div class="brand-title">M. J. Collection</div>
+        <div class="brand-sub">Retail OS · Billing</div>
+      </div>
+    </div>
+    <div class="segbar" role="tablist" style="margin-left:32px">
+      <button class="active">New Bill<span class="kbd">F6</span></button>
+      <button>Sale Return<span class="kbd">F7</span></button>
+      <button>Sales History<span class="kbd">F8</span></button>
+      <button>Held Bills<span class="kbd">F10</span></button>
+      <button>Customers<span class="kbd">F9</span></button>
+    </div>
+    <div class="util" style="margin-left:auto">
+      <div class="row-flex" style="border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;color:var(--ink-3)">
+        <span>⌘ K</span><span class="divider-v"></span><span>Search</span>
+      </div>
+      <div class="avatar">A</div>
+    </div>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- LEFT: main bill -->
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <h3>Sale · Bill MJ/26-27/00006</h3>
+        <div class="row-flex" style="color:var(--ink-3);font-size:12px">
+          <span>02 Jul 2026</span><span class="divider-v"></span>
+          <span>Cashier · Anjali</span>
+        </div>
+      </div>
+      <div class="entry">
+        <div class="field">
+          <label>Scan or type barcode</label>
+          <div class="ctrl">
+            <span class="scan">⌂</span>
+            <input placeholder="Scan barcode, then press Enter" autofocus />
+            <span class="kbd">↵</span>
+          </div>
+          <div class="hint">Type "MJC-00814" then Enter to add — Ctrl+K to search inventory.</div>
+        </div>
+        <div class="field">
+          <label>Salesman</label>
+          <div class="ctrl">
+            <select><option>ABC</option><option>Nikhil</option><option>Priya</option></select>
+            <span class="caret">▾</span>
+          </div>
+        </div>
+        <div class="field">
+          <label>Applied Discount</label>
+          <div class="ctrl">
+            <input class="num" value="5.00" />
+            <span style="color:var(--ink-3);font-weight:600">%</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="items">
+        <table>
+          <thead>
+            <tr><th>Item</th><th>Barcode</th><th>Qty</th><th style="text-align:right">MRP</th><th style="text-align:right">Discount</th><th style="text-align:right">Line Total</th><th></th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>
+                <div class="sku-name">Levi's Slim Fit — Denim Blue</div>
+                <div class="sku-sub">Size L · SP: Nikhil · <span class="badge">Loyalty x1.5</span></div>
+              </td>
+              <td class="num" style="color:var(--ink-3)">MJC-00814</td>
+              <td>
+                <div class="qty-cell"><button>–</button><span>1</span><button>+</button></div>
+              </td>
+              <td class="num" style="text-align:right">₹ 2,499.00</td>
+              <td class="num" style="text-align:right;color:var(--danger)">− ₹ 125.00</td>
+              <td class="num" style="text-align:right;font-weight:600">₹ 2,374.00</td>
+              <td class="row-actions actions" style="text-align:right"><button title="Edit">✎</button><button title="Remove">✕</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="sku-name">Puma Oversized Tee — Sage</div>
+                <div class="sku-sub">Size M · SP: ABC</div>
+              </td>
+              <td class="num" style="color:var(--ink-3)">MJC-00902</td>
+              <td><div class="qty-cell"><button>–</button><span>2</span><button>+</button></div></td>
+              <td class="num" style="text-align:right">₹ 1,299.00</td>
+              <td class="num" style="text-align:right;color:var(--danger)">− ₹ 130.00</td>
+              <td class="num" style="text-align:right;font-weight:600">₹ 2,468.00</td>
+              <td class="row-actions actions" style="text-align:right"><button>✎</button><button>✕</button></td>
+            </tr>
+            <tr>
+              <td>
+                <div class="sku-name">Nike Cotton Socks (pk 3)</div>
+                <div class="sku-sub">Free-size · SP: Nikhil</div>
+              </td>
+              <td class="num" style="color:var(--ink-3)">MJC-00447</td>
+              <td><div class="qty-cell"><button>–</button><span>1</span><button>+</button></div></td>
+              <td class="num" style="text-align:right">₹ 349.00</td>
+              <td class="num" style="text-align:right;color:var(--danger)">− ₹ 17.00</td>
+              <td class="num" style="text-align:right;font-weight:600">₹ 332.00</td>
+              <td class="row-actions actions" style="text-align:right"><button>✎</button><button>✕</button></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="cust">
+        <div class="field" style="gap:4px">
+          <label>Customer Name</label>
+          <div class="ctrl"><input placeholder="Guest" /></div>
+        </div>
+        <div class="field" style="gap:4px">
+          <label>Phone</label>
+          <div class="ctrl"><input placeholder="+91 ·····" /></div>
+        </div>
+        <div style="align-self:end;display:flex;gap:8px">
+          <button class="btn ghost">＋ Add customer</button>
+          <button class="btn ghost">Hold Bill <span class="kbd" style="background:#EFEDE6;border:0">F10</span></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIGHT: totals + payment -->
+  <div class="side">
+    <div class="card">
+      <div class="totals">
+        <div class="row"><span>Sub-total (4 items)</span><span class="num">₹ 5,174.00</span></div>
+        <div class="row disc"><span>Line discounts</span><span class="num">− ₹ 272.00</span></div>
+        <div class="row disc"><span>Bill discount · 5%</span><span class="num">− ₹ 258.70</span></div>
+        <div class="row"><span>Taxable amount</span><span class="num">₹ 4,596.30</span></div>
+        <div class="row"><span>GST · 1%</span><span class="num">₹ 45.96</span></div>
+        <div class="row"><span>Round off</span><span class="num">₹ 0.04</span></div>
+        <div class="grand">
+          <div>
+            <div class="label">Grand Total</div>
+            <div style="font-size:11px;color:var(--success);letter-spacing:.06em;font-weight:600;margin-top:4px">▲ ₹ 802 vs last customer</div>
+          </div>
+          <div class="val">₹ 4,643</div>
+        </div>
+      </div>
+      <div class="paymode">
+        <button class="selected">Cash<span class="k">F1</span></button>
+        <button>UPI<span class="k">F4</span></button>
+        <button>Card<span class="k">F2</span></button>
+        <button>Credit<span class="k">F3</span></button>
+        <button style="grid-column:span 2">＋ Split payment</button>
+      </div>
+      <div class="primary-strip">
+        <button class="btn primary">Charge ₹ 4,643 &nbsp;•&nbsp; Print &nbsp;•&nbsp; WhatsApp</button>
+        <div class="hint" style="text-align:center;margin-top:10px">↵ Enter to save · ⌘ P to print · ⌘ W to send bill</div>
+      </div>
+    </div>
+
+    <div class="card card-pad" style="display:flex;flex-direction:column;gap:14px">
+      <div class="row-flex" style="justify-content:space-between">
+        <div>
+          <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Last Bill</div>
+          <div class="num" style="font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:4px">₹ 3,841</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:2px">4 items · Cash · 8 min ago</div>
+        </div>
+        <button class="btn ghost" style="padding:8px 12px">View</button>
+      </div>
+      <div style="height:1px;background:var(--line-2)"></div>
+      <div class="row-flex" style="justify-content:space-between">
+        <div>
+          <div style="font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3);font-weight:600">Today so far</div>
+          <div class="num" style="font-size:22px;font-weight:600;letter-spacing:-.01em;margin-top:4px">₹ 47,220</div>
+          <div style="font-size:12px;color:var(--ink-3);margin-top:2px">18 bills · avg ₹ 2,624</div>
+        </div>
+        <div class="badge" style="background:#E8F6EE;color:var(--success)">▲ 12%</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="context-bar">
+  <span class="dot"></span>
+  <span>Unsaved bill · 4 items · <b>₹ 4,643</b></span>
+  <div class="actions-bar">
+    <button>Discard</button>
+    <button>Hold</button>
+    <button class="primary">Charge &amp; print</button>
+  </div>
+</div>
+
+</body>
+</html>
