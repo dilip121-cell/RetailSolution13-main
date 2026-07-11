@@ -1,8 +1,8 @@
 // Thin shell — owns the tab nav + F-key hotkeys + cross-tab state (recall
 // from held bills, return-adjustment credit). Each tab lives in its own file
 // under apps/billing/ for maintainability.
-import React, { useState, useEffect } from 'react';
-import { ScanLine, UserPlus, Undo2, Receipt as ReceiptIcon, PauseCircle } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { ScanLine, UserPlus, Undo2, Receipt as ReceiptIcon, PauseCircle, ChevronDown, LayoutGrid, EyeOff } from 'lucide-react';
 import { AppWrapper } from '../App';
 import { cardBg, textSub } from './billing/shared';
 import SaleTab from './billing/SaleTab';
@@ -29,6 +29,24 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
   // `returned`) and no `sale_returns` record is created — keeping the
   // Sale Return report value intact for true exchanges.
   const [exchangeReturns, setExchangeReturns] = useState([]);
+
+  // Whether the horizontal tab bar is visible. Persisted per-user so the
+  // cashier's choice survives reloads. Default = visible (unchanged UX for
+  // existing users). The "Tabs" dropdown in the header lets them hide it
+  // to reclaim vertical space on small screens.
+  const [tabsVisible, setTabsVisible] = useState(() => {
+    try { return localStorage.getItem('billing_tabs_visible') !== '0'; } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('billing_tabs_visible', tabsVisible ? '1' : '0'); } catch { /* silent */ }
+  }, [tabsVisible]);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+  useEffect(() => {
+    const onDoc = (e) => { if (menuRef.current && !menuRef.current.contains(e.target)) setMenuOpen(false); };
+    document.addEventListener('mousedown', onDoc);
+    return () => document.removeEventListener('mousedown', onDoc);
+  }, []);
 
   const tabs = [
     { id: 'sale', label: 'New Bill', icon: ScanLine, hotkey: 'F6' },
@@ -88,34 +106,92 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
     setActiveTab('sale');
   };
 
+  const activeTabMeta = tabs.find(t => t.id === activeTab) || tabs[0];
+  const ActiveIcon = activeTabMeta.icon;
+
+  // "Tabs" fancy dropdown button rendered in the app top bar (to the left
+  // of the "Dark" toggle). Doubles as a tab picker when the horizontal
+  // tab strip is hidden — so the cashier can still jump between tabs in
+  // one click even with the strip collapsed.
+  const tabsDropdown = (
+    <div className="relative" ref={menuRef}>
+      <button
+        onClick={() => setMenuOpen(o => !o)}
+        data-testid="billing-tabs-menu-btn"
+        title={tabsVisible ? 'Hide tab strip' : 'Show tab strip'}
+        className="flex items-center gap-1.5 px-2.5 py-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-all text-white text-xs font-semibold"
+      >
+        <ActiveIcon className="w-3.5 h-3.5" />
+        <span className="hidden sm:inline">{activeTabMeta.label}</span>
+        <ChevronDown className={`w-3.5 h-3.5 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+      </button>
+      {menuOpen && (
+        <div
+          data-testid="billing-tabs-menu"
+          className={`absolute right-0 mt-2 w-60 rounded-xl overflow-hidden shadow-2xl border z-50 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'}`}
+        >
+          <button
+            onClick={() => { setTabsVisible(v => !v); setMenuOpen(false); }}
+            data-testid="billing-toggle-tab-strip"
+            className={`w-full flex items-center gap-2 px-3 py-2.5 text-xs font-semibold border-b ${isDarkMode ? 'border-slate-700 bg-slate-900/50 hover:bg-slate-700' : 'border-slate-200 bg-slate-50 hover:bg-slate-100'}`}
+          >
+            {tabsVisible ? <EyeOff className="w-4 h-4" /> : <LayoutGrid className="w-4 h-4" />}
+            {tabsVisible ? 'Hide tab strip' : 'Show tab strip'}
+          </button>
+          {tabs.map(t => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                onClick={() => { setActiveTab(t.id); setMenuOpen(false); }}
+                data-testid={`billing-menu-tab-${t.id}`}
+                className={`w-full flex items-center justify-between gap-2 px-3 py-2 text-xs transition-colors ${active
+                  ? (isDarkMode ? 'bg-blue-600/40 text-white' : 'bg-blue-50 text-blue-800')
+                  : (isDarkMode ? 'hover:bg-slate-700' : 'hover:bg-slate-100')}`}
+              >
+                <span className="flex items-center gap-2">
+                  <Icon className="w-3.5 h-3.5" /> {t.label}
+                </span>
+                <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold ${isDarkMode ? 'bg-slate-700 text-slate-300' : 'bg-slate-100 text-slate-600'}`}>{t.hotkey}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
   return (
-    <AppWrapper appId="billing" onBack={onBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
-      <div className={`flex gap-1 mb-2 p-1.5 rounded-lg border ${cardBg(isDarkMode)}`}>
-        {tabs.map(t => {
-          const Icon = t.icon;
-          const active = activeTab === t.id;
-          // Customer tab keeps its pink-rose accent; the other tabs share the
-          // blue → indigo POS palette used inside SaleTab/SaleReturnTab/SalesHistoryTab/HeldBillsTab.
-          const activeGradient = t.id === 'customers'
-            ? 'bg-gradient-to-r from-pink-500 to-rose-600'
-            : 'bg-gradient-to-r from-blue-600 to-indigo-700';
-          return (
-            <button
-              key={t.id}
-              onClick={() => setActiveTab(t.id)}
-              data-testid={`billing-tab-${t.id}`}
-              className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md font-semibold transition-all text-sm ${
-                active
-                  ? `${activeGradient} text-white shadow`
-                  : `${textSub(isDarkMode)} hover:${isDarkMode ? 'text-white' : 'text-gray-900'}`
-              }`}
-            >
-              <Icon className="w-4 h-4" /> {t.label}
-              <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded font-bold ${active ? 'bg-white/25 text-white' : 'bg-slate-500/20'}`}>{t.hotkey}</span>
-            </button>
-          );
-        })}
-      </div>
+    <AppWrapper appId="billing" onBack={onBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} extraControls={tabsDropdown}>
+      {tabsVisible && (
+        <div className={`flex gap-1 mb-2 p-1.5 rounded-lg border ${cardBg(isDarkMode)}`}>
+          {tabs.map(t => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            // Customer tab keeps its pink-rose accent; the other tabs share the
+            // blue → indigo POS palette used inside SaleTab/SaleReturnTab/SalesHistoryTab/HeldBillsTab.
+            const activeGradient = t.id === 'customers'
+              ? 'bg-gradient-to-r from-pink-500 to-rose-600'
+              : 'bg-gradient-to-r from-blue-600 to-indigo-700';
+            return (
+              <button
+                key={t.id}
+                onClick={() => setActiveTab(t.id)}
+                data-testid={`billing-tab-${t.id}`}
+                className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-md font-semibold transition-all text-sm ${
+                  active
+                    ? `${activeGradient} text-white shadow`
+                    : `${textSub(isDarkMode)} hover:${isDarkMode ? 'text-white' : 'text-gray-900'}`
+                }`}
+              >
+                <Icon className="w-4 h-4" /> {t.label}
+                <span className={`ml-1 text-[11px] px-1.5 py-0.5 rounded font-bold ${active ? 'bg-white/25 text-white' : 'bg-slate-500/20'}`}>{t.hotkey}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {activeTab === 'sale' && (
         <SaleTab

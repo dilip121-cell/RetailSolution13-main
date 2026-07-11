@@ -14,7 +14,11 @@ import {
 } from 'lucide-react';
 import { Chart as ChartJS, ArcElement, Tooltip, Legend, CategoryScale, LinearScale, BarElement, Title } from 'chart.js';
 import { Pie, Bar } from 'react-chartjs-2';
-import ResolutionPicker from './components/ResolutionPicker';
+// ResolutionPicker is no longer rendered inside AppShell (it used to sit
+// beside the theme toggle on every app's top bar and cluttered the UI).
+// It's now exclusively controlled from Settings → System → Screen
+// Resolution. SettingsApp imports the RESOLUTIONS list directly from
+// ../components/ResolutionPicker.
 import * as XLSX from 'xlsx';
 import { saveAs } from 'file-saver';
 import { exportStyledExcel } from './utils/exportUtils';
@@ -77,16 +81,16 @@ const LoginScreen = ({ onLogin, isDarkMode }) => {
 
   return (
     <div className="min-h-screen hub-bg flex items-center justify-center p-4">
-      <div className="bg-white/85 backdrop-blur-xl rounded-2xl p-8 w-full max-w-md border border-white/60 shadow-[0_20px_50px_-12px_rgba(30,58,138,0.25)]">
+      <div className="bg-white rounded-2xl p-8 w-full max-w-md border-2 border-slate-300 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)]">
         <div className="text-center mb-8">
           <img
             src="/rs-logo.png"
             alt="R&S Solutions Partners"
-            className="h-20 w-auto mx-auto mb-4 drop-shadow-md select-none"
+            className="h-28 w-auto mx-auto mb-5 select-none"
             draggable={false}
           />
-          <h1 className="font-brand brand-gradient-text text-4xl font-extrabold tracking-[0.18em] mb-2">RETAIL SOLUTION</h1>
-          <p className="text-slate-500 text-[11px] uppercase tracking-[0.32em] font-semibold">Business Management System</p>
+          <h1 className="font-brand text-slate-900 text-4xl font-extrabold tracking-[0.18em] mb-2">RETAIL SOLUTION</h1>
+          <p className="text-slate-600 text-[11px] uppercase tracking-[0.32em] font-semibold">Business Management System</p>
         </div>
         
         <div className="space-y-4">
@@ -207,13 +211,13 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
             <img
               src="/rs-logo.png"
               alt="R&S Solutions Partners"
-              className="h-16 w-auto select-none drop-shadow-[0_4px_12px_rgba(30,58,138,0.35)]"
+              className="h-20 w-auto select-none"
               draggable={false}
               data-testid="hub-logo"
             />
             <div>
-              <h1 className="font-brand brand-gradient-text text-4xl font-extrabold tracking-[0.18em]">RETAIL SOLUTION</h1>
-              <p className={`text-[10px] uppercase tracking-[0.32em] font-semibold mt-0.5 ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`}>Business Management Dashboard</p>
+              <h1 className={`font-brand text-4xl font-extrabold tracking-[0.18em] ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>RETAIL SOLUTION</h1>
+              <p className={`text-[10px] uppercase tracking-[0.32em] font-semibold mt-0.5 ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>Business Management Dashboard</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -271,7 +275,10 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
 };
 
 // ==================== APP WRAPPER ====================
-const AppWrapper = ({ appId, onBack, children, isDarkMode, toggleTheme }) => {
+// `extraControls` is a render slot the individual apps can use to inject
+// custom controls into the top bar (to the LEFT of the theme toggle). The
+// Billing app uses it to render the "Show/Hide tab header" dropdown.
+const AppWrapper = ({ appId, onBack, children, isDarkMode, toggleTheme, extraControls = null }) => {
   const app = APPS.find(a => a.id === appId);
   
   return (
@@ -292,23 +299,26 @@ const AppWrapper = ({ appId, onBack, children, isDarkMode, toggleTheme }) => {
                   in-app screens. A white-tinted card backs the colourful
                   metallic logo so it stays visible on every coloured
                   header gradient. */}
-              <div className="flex items-center justify-center w-8 h-8 rounded-md bg-white/85 backdrop-blur-sm shadow-sm">
+              <div className="flex items-center justify-center w-10 h-10 rounded-md bg-white shadow-sm">
                 <img
                   src="/rs-logo.png"
                   alt="R&S"
-                  className="h-6 w-6 object-contain select-none"
+                  className="h-8 w-8 object-contain select-none"
                   draggable={false}
                 />
               </div>
               <h1 className="text-base font-bold text-white">{app?.name || 'App'}</h1>
             </div>
           </div>
-          {/* Right side controls — resolution picker + theme toggle */}
+          {/* Right side controls — app-specific extras + theme toggle.
+              The Resolution picker moved to Settings → System exclusively
+              (was cluttering every app's top bar). */}
           <div className="flex items-center gap-2">
-            <ResolutionPicker isDarkMode={true} compact />
+            {extraControls}
             <button
               onClick={toggleTheme}
               className="flex items-center gap-1 px-2.5 py-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-all text-white text-xs"
+              data-testid="theme-toggle-btn"
             >
               {isDarkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               {isDarkMode ? 'Light' : 'Dark'}

@@ -12,30 +12,16 @@
 }
 
 /* ---- Admin Hub background ---------------------------------------
- * Layered backdrop that feels premium next to the metallic R&S logo:
- *   1) a deep blue radial glow in the top-right (echoes the logo)
- *   2) a softer indigo glow in the bottom-left (compositional balance)
- *   3) a faint dotted grid pattern for paper-like texture
- *   4) the underlying gradient (slate → white → blue)
- * Dark mode variant flips the palette to deep navy with cooler glows. */
+ * Plain, high-contrast backgrounds — no gradients, no glow blobs, no
+ * dot pattern. Light mode: a warm off-white so the metallic RS logo,
+ * the coloured app tiles and every card border pop. Dark mode: near-
+ * black navy for maximum contrast against the metallic logo. */
 .hub-bg {
-  background-color: #f6f8fc;
-  background-image:
-    radial-gradient(circle at 88% 12%, rgba(37, 99, 235, 0.18), transparent 42%),
-    radial-gradient(circle at 8% 92%, rgba(79, 70, 229, 0.14), transparent 45%),
-    radial-gradient(circle at 50% 50%, rgba(186, 230, 253, 0.22), transparent 65%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><circle cx='1' cy='1' r='1' fill='%231e40af' fill-opacity='0.06'/></svg>"),
-    linear-gradient(135deg, #f8fafc 0%, #ffffff 35%, #eef4ff 100%);
+  background-color: #eef2f7;
   background-attachment: fixed;
 }
 .hub-bg-dark {
-  background-color: #0b1220;
-  background-image:
-    radial-gradient(circle at 88% 12%, rgba(59, 130, 246, 0.20), transparent 42%),
-    radial-gradient(circle at 8% 92%, rgba(99, 102, 241, 0.16), transparent 45%),
-    radial-gradient(circle at 50% 50%, rgba(30, 64, 175, 0.12), transparent 65%),
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 28 28'><circle cx='1' cy='1' r='1' fill='%2393c5fd' fill-opacity='0.08'/></svg>"),
-    linear-gradient(135deg, #0b1220 0%, #0f1a2e 50%, #0a1530 100%);
+  background-color: #0a1020;
   background-attachment: fixed;
 }
 
