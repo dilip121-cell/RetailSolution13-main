@@ -12,7 +12,7 @@ import CustomerForm from './CustomerForm';
 import NotEnoughBalanceDialog from '../../components/NotEnoughBalanceDialog';
 import StockCheckModal from '../../components/StockCheckModal';
 
-const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, adjustReturnId, exchangeReturns = [], clearAdjust }) => {
+const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, adjustReturnId, exchangeReturns = [], clearAdjust, tabsVisible = false }) => {
   const [phone, setPhone] = useState('');
   const [customer, setCustomer] = useState({ name: '', size: '' });
   const [paymentMode, setPaymentMode] = useState('Cash');
@@ -443,7 +443,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
   ];
 
   return (
-    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ height: 'calc(100vh - 108px)' }} data-testid="pos-screen">
+    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ height: `calc(100vh - ${tabsVisible ? 108 : 60}px)` }} data-testid="pos-screen">
       {/* ===== Top strip ===== */}
       <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
         <div className="col-span-12 md:col-span-2">

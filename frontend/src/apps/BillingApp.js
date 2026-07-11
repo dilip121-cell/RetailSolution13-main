@@ -31,11 +31,11 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
   const [exchangeReturns, setExchangeReturns] = useState([]);
 
   // Whether the horizontal tab bar is visible. Persisted per-user so the
-  // cashier's choice survives reloads. Default = visible (unchanged UX for
-  // existing users). The "Tabs" dropdown in the header lets them hide it
-  // to reclaim vertical space on small screens.
+  // cashier's choice survives reloads. Default = HIDDEN so the sale/billing
+  // grid gets the full vertical space (the "New Bill ▼" dropdown in the
+  // header is always available for switching tabs).
   const [tabsVisible, setTabsVisible] = useState(() => {
-    try { return localStorage.getItem('billing_tabs_visible') !== '0'; } catch { return true; }
+    try { return localStorage.getItem('billing_tabs_visible') === '1'; } catch { return false; }
   });
   useEffect(() => {
     try { localStorage.setItem('billing_tabs_visible', tabsVisible ? '1' : '0'); } catch { /* silent */ }
@@ -196,6 +196,7 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
       {activeTab === 'sale' && (
         <SaleTab
           isDarkMode={isDarkMode}
+          tabsVisible={tabsVisible}
           pendingRecall={pendingRecall}
           clearPendingRecall={() => setPendingRecall(null)}
           adjustCredit={adjustCredit}

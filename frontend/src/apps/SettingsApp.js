@@ -13,7 +13,7 @@ import {
 } from 'lucide-react';
 import { AppWrapper, API, confirmAction } from '../App';
 import { getSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from '../utils/settings';
-import { RESOLUTIONS } from '../components/ResolutionPicker';
+import { RESOLUTIONS, applyResolution } from '../components/ResolutionPicker';
 import BillPreview from '../components/BillPreview';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
 
@@ -71,6 +71,15 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
 
   const save = () => {
     saveSettings(draft);
+    // Apply the chosen resolution live — SettingsApp writes to the backend
+    // settings object, but the actual root-font-size scaling is driven by
+    // ResolutionPicker's own localStorage key. Bridge the two so the
+    // shopkeeper sees the layout re-scale immediately after Save.
+    const resId = draft.display?.resolutionId || '1344x768';
+    try {
+      window.localStorage?.setItem('rsolns_resolution_id', resId);
+      applyResolution(resId);
+    } catch { /* silent */ }
     setDirty(false);
     toast.success('Settings saved');
   };
@@ -721,7 +730,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                     ))}
                   </select>
                   <div className={`text-[11px] mt-1 ${textSub}`}>
-                    Tip: you can also flip resolution from the compact picker in each app's top-bar.
+                    Applies immediately when you click <b>Save Settings</b> — every screen (and every app) re-scales to the chosen dimension.
                   </div>
                 </div>
                 <div>
