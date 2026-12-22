@@ -1,4 +1,4 @@
-import { SideRail } from '../App';
+import { TopStrip } from '../App';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
@@ -407,9 +407,9 @@ export default function PerformanceApp({ onBack, isDarkMode, toggleTheme }) {
   const ChartWrapper = chartType === 'area' ? AreaChart : ComposedChart;
 
   return (
-    <div className={`h-screen flex ${pageBg} transition-colors duration-300`}>
-      <SideRail onBack={onBack} isDarkMode={isDarkMode} />
-      <div className="flex-1 min-w-0 overflow-auto px-4 py-4 space-y-6">
+    <div className={`h-screen flex flex-col ${pageBg} transition-colors duration-300`}>
+      <TopStrip onBack={onBack} isDarkMode={isDarkMode} />
+      <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-6">
         {/* Toolbar */}
         <div className={`rounded-2xl border ${cardBg} p-5 space-y-4 shadow-sm`}>
           {/* FY chips */}

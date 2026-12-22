@@ -13,6 +13,9 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('rsoln', {
   isDesktop: true,
+  minimize: () => ipcRenderer.send('rsoln:minimize'),
+  quit: () => ipcRenderer.send('rsoln:quit'),
+  refocus: () => ipcRenderer.send('rsoln:refocus'),
   getBackendPort: () => ipcRenderer.invoke('rsoln:get-backend-port'),
   getAppVersion: () => ipcRenderer.invoke('rsoln:get-app-version'),
   snapshotNow: () => ipcRenderer.invoke('rsoln:snapshot-now'),

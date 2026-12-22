@@ -81,7 +81,9 @@ const LoginScreen = ({ onLogin, isDarkMode }) => {
   };
 
   return (
-    <div className="min-h-screen hub-bg flex items-center justify-center p-4">
+    <div className="h-screen flex flex-col hub-bg">
+      <TopStrip />
+      <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-4">
       <div className="bg-white rounded-2xl p-8 w-full max-w-md border-2 border-slate-300 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)]">
         <div className="text-center mb-8">
           <img
@@ -127,6 +129,7 @@ const LoginScreen = ({ onLogin, isDarkMode }) => {
             {loading ? 'Logging in...' : 'Enter Hub'}
           </button>
         </div>
+      </div>
       </div>
     </div>
   );
@@ -204,7 +207,9 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
   };
 
   return (
-    <div className={`min-h-screen p-6 transition-colors duration-300 ${isDarkMode ? 'hub-bg-dark' : 'hub-bg'}`}>
+    <div className={`h-screen flex flex-col ${isDarkMode ? 'hub-bg-dark' : 'hub-bg'}`}>
+      <TopStrip isDarkMode={isDarkMode} />
+      <div className="flex-1 min-h-0 overflow-auto p-6">
       <div className="w-full">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
@@ -271,27 +276,38 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
           ))}
         </div>
       </div>
+      </div>
     </div>
   );
 };
 
 // ==================== APP WRAPPER ====================
-// No top bar: a slim left strip holds Home (and app-specific extras such as the
-// Billing tab menu), so each page gets the full height of the screen.
-export const SideRail = ({ onBack, isDarkMode, children = null }) => (
-  <div className={`w-10 shrink-0 flex flex-col items-center gap-2 py-2 border-r ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
-    <button onClick={onBack} title="Home" data-testid="back-to-dashboard"
-      className="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
-      <Home className="w-4 h-4" />
-    </button>
+// A narrow strip on top holds Home, app-specific extras (the Billing tab menu)
+// and, in the desktop app, Minimize and Exit.
+export const TopStrip = ({ onBack, isDarkMode, children = null }) => (
+  <div className={`h-9 shrink-0 flex items-center gap-2 px-2 border-b ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
+    {onBack && (
+      <button onClick={onBack} title="Home" data-testid="back-to-dashboard"
+        className="p-1.5 rounded-md bg-blue-600 text-white hover:bg-blue-700">
+        <Home className="w-4 h-4" />
+      </button>
+    )}
     {children}
+    {window.rsoln?.isDesktop && (
+      <div className="ml-auto flex items-center gap-1">
+        <button onClick={() => window.rsoln.minimize()} title="Minimize" data-testid="window-minimize"
+          className={`px-3 py-1 rounded-md text-base font-bold leading-none ${isDarkMode ? 'text-slate-200 hover:bg-slate-700' : 'text-slate-700 hover:bg-slate-300'}`}>&#8211;</button>
+        <button onClick={() => { if (window.confirm('Exit the application?')) window.rsoln.quit(); }} title="Exit" data-testid="window-exit"
+          className={`px-3 py-1 rounded-md text-base font-bold leading-none hover:bg-red-600 hover:text-white ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>&#10005;</button>
+      </div>
+    )}
   </div>
 );
 
 const AppWrapper = ({ onBack, children, isDarkMode, extraControls = null }) => (
-  <div className={`h-screen flex transition-colors duration-300 ${isDarkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-white'}`}>
-    <SideRail onBack={onBack} isDarkMode={isDarkMode}>{extraControls}</SideRail>
-    <div className="flex-1 min-w-0 px-2 py-2 overflow-auto">
+  <div className={`h-screen flex flex-col transition-colors duration-300 ${isDarkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-white'}`}>
+    <TopStrip onBack={onBack} isDarkMode={isDarkMode}>{extraControls}</TopStrip>
+    <div className="flex-1 min-h-0 px-2 py-2 overflow-auto">
       <div className="app-fill min-h-full flex flex-col">
         {children}
       </div>

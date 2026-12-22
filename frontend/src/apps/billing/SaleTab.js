@@ -37,6 +37,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
   // "View Barcode" sticker from the Purchase / Co-Purchase apps.
   const [showStockCheck, setShowStockCheck] = useState(false);
   const scanRef = useRef(null);
+  const [newCustomer, setNewCustomer] = useState(null); // unknown name/phone just typed
   const [viewRec, setViewRec] = useState(null); // saved bill being looked at
   const showRecord = (rec) => {
     setViewRec(rec);
@@ -142,12 +143,8 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
       setLoyalty(res.data || null);
       setRedeemInput('');
     } catch { setLoyalty(null); }
-    if (!found) {
-      // New phone — offer to create a customer record on the spot.
-      if (window.confirm(`No customer found for ${phone.trim()}. Add as new customer?`)) {
-        setShowAddCustomer(true);
-      }
-    }
+    // Shown inside the page: a system pop-up here froze typing in the desktop app.
+    setNewCustomer(found ? null : phone.trim());
   };
 
   // Same prompt when the cashier types a NAME that isn't in the customer
@@ -156,11 +153,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
     const n = (customer.name || '').trim().toLowerCase();
     if (!n) return;
     const exists = customers.some(c => (c.name || '').trim().toLowerCase() === n);
-    if (!exists) {
-      if (window.confirm(`"${customer.name}" isn't in your customer list. Add as new customer?`)) {
-        setShowAddCustomer(true);
-      }
-    }
+    if (!exists) setNewCustomer(customer.name.trim());
   };
 
   const handleScan = async (e) => {
@@ -588,6 +581,16 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
           </div>
         </div>
       </div>
+
+      {newCustomer && !viewRec && (phone.trim() || customer.name.trim()) && (
+        <div className="flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-900 text-xs" data-testid="pos-new-customer">
+          <span>"{newCustomer}" is not in your customer list.</span>
+          <button type="button" className="px-2 py-0.5 rounded bg-blue-600 text-white font-semibold"
+            onClick={() => { setNewCustomer(null); setShowAddCustomer(true); }}>Add customer</button>
+          <button type="button" className="px-2 py-0.5 rounded border border-amber-700"
+            onClick={() => setNewCustomer(null)}>Skip</button>
+        </div>
+      )}
 
       {/* ===== Footer: customer + totals ===== */}
       <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>

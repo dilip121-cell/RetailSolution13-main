@@ -119,15 +119,16 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
         onClick={() => setMenuOpen(o => !o)}
         data-testid="billing-tabs-menu-btn"
         title={tabsVisible ? 'Hide tab strip' : 'Show tab strip'}
-        className="flex flex-col items-center p-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white"
+        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white"
       >
         <ActiveIcon className="w-4 h-4" />
+        <span className="text-xs font-semibold">{activeTabMeta.label}</span>
         <ChevronDown className={`w-3.5 h-3.5 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
       </button>
       {menuOpen && (
         <div
           data-testid="billing-tabs-menu"
-          className={`absolute left-full top-0 ml-2 w-60 rounded-xl overflow-hidden shadow-2xl border z-50 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'}`}
+          className={`absolute left-0 top-full mt-1 w-60 rounded-xl overflow-hidden shadow-2xl border z-50 ${isDarkMode ? 'bg-slate-800 border-slate-700 text-slate-100' : 'bg-white border-slate-200 text-slate-800'}`}
         >
           <button
             onClick={() => { setTabsVisible(v => !v); setMenuOpen(false); }}

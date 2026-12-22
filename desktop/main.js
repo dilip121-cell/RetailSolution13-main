@@ -144,6 +144,15 @@ app.whenReady().then(async () => {
     startSnapshotScheduler(backendPort);
 
     // Manual snapshot IPC (called from Settings UI if needed).
+    ipcMain.on('rsoln:minimize', () => mainWindow?.minimize());
+    ipcMain.on('rsoln:quit', () => app.quit());
+    ipcMain.on('rsoln:refocus', () => {
+      if (!mainWindow) return;
+      mainWindow.blur();
+      mainWindow.focus();
+      mainWindow.webContents.focus();
+    });
+
     ipcMain.handle('rsoln:snapshot-now', async () => {
       const p = await takeSnapshotNow(backendPort);
       return p;
