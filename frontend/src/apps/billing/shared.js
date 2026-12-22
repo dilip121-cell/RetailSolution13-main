@@ -295,6 +295,13 @@ ${(() => {
     cumMrp += chunkMrp;
     cumSubTot += chunkSubTot;
     cumDisc += chunkDisc;
+    // Final-sheet figures. sale.discount includes the bill-level discount;
+    // "DISCOUNT" is the barcode's preset part and EXT. DIS is the rest.
+    // Bills saved before preset_dis existed count line discounts as preset.
+    const allDis = Math.max(Math.abs(cumDisc), Math.abs(Number(sale.discount || 0)));
+    const linePreset = lines.reduce((t, it) => t + Number(it.preset_dis ?? it.dis_rs ?? it.selling_discount_rs ?? 0), 0);
+    const presetDis = Math.min(Math.abs(linePreset), allDis);
+    const gTotal = Math.max(0, Math.abs(cumSubTot) - allDis);
     // For an EMPTY-chunk safety, render a "No items" cell on the lone page.
     const rowsHtml = chunk.length
       ? chunk.map((it, j) => buildRowHtml(it, pageIdx * ITEMS_PER_PAGE + j + 1)).join('')
@@ -305,15 +312,15 @@ ${(() => {
     // SUB TOT / MRP TOT / TOT DIS across every page (not just the last chunk).
     const totalsHtml = isFinal
       ? `<div class="nums">
-           <div class="row"><span>SUB TOT:</span><b>${fmtN(Math.abs(cumSubTot))}</b></div>
-           <div class="row"><span>TOTAL:</span><b>${fmtN(Math.abs(cumSubTot - cumDisc))}</b></div>
-           <div class="row"><span>MRP TOT:</span><b>${fmtN(Math.abs(cumMrp))}</b></div>
-           <div class="row"><span>TOT DIS:</span><b>${fmtN(Math.abs(cumDisc))}</b></div>
-           <div class="row grand"><span>G.TOTAL:</span><b>${fmtN(Math.abs(cumAmount))}</b></div>
+           <div class="row"><span>MRP TOTAL:</span><b>${fmtN(Math.abs(cumSubTot))}</b></div>
+           <div class="row"><span>DISCOUNT:</span><b>${fmtN(presetDis)}</b></div>
+           <div class="row"><span>EXT. DIS:</span><b>${fmtN(allDis - presetDis)}</b></div>
+           <div class="row"><span>TOT. DIS:</span><b>${fmtN(allDis)}</b></div>
+           <div class="row grand"><span>G.TOTAL:</span><b>${fmtN(gTotal)}</b></div>
          </div>`
       : `<div class="nums">
-           <div class="row"><span>SUB TOT:</span><b>${fmtN(Math.abs(chunkSubTot))}</b></div>
-           <div class="row"><span>TOT DIS:</span><b>${fmtN(Math.abs(chunkDisc))}</b></div>
+           <div class="row"><span>MRP TOTAL:</span><b>${fmtN(Math.abs(chunkSubTot))}</b></div>
+           <div class="row"><span>TOT. DIS:</span><b>${fmtN(Math.abs(chunkDisc))}</b></div>
            <div class="row"><span>AMOUNT:</span><b>${fmtN(Math.abs(chunkAmount))}</b></div>
            <div class="row" style="opacity:0.7;font-style:italic;"><span>CARRIED →</span><b>${fmtN(Math.abs(cumAmount))}</b></div>
          </div>`;
@@ -322,7 +329,7 @@ ${(() => {
     // but on intermediate pages "Cash Paid" reads "PG ${n}/${N}" instead
     // so the cashier knows the slip is incomplete.
     const cashLeft = isFinal
-      ? `${returnMode ? 'Cash Refund:' : 'Cash Paid:'} &nbsp; <b>${fmtN(Math.abs(cumAmount))}</b>${(!returnMode && redeemRupees > 0) ? `<div style="margin-top:2px;font-weight:800;">RED PTS: <b>-${fmtN(redeemRupees)}</b></div><div style="margin-top:2px;font-weight:900;border-top:1px solid #000;padding-top:2px;">F.TOTAL: <b>${fmtN(Math.max(0, Math.abs(cumAmount) - redeemRupees))}</b></div>` : ''}${(!returnMode && cashRefund > 0) ? `<div style="margin-top:4px;font-weight:800;">CASH REFUND: <b>${fmtN(cashRefund)}</b></div>` : ''}`
+      ? `${returnMode ? 'Cash Refund:' : 'Cash Paid:'} &nbsp; <b>${fmtN(gTotal)}</b>${(!returnMode && redeemRupees > 0) ? `<div style="margin-top:2px;font-weight:800;">RED PTS: <b>-${fmtN(redeemRupees)}</b></div><div style="margin-top:2px;font-weight:900;border-top:1px solid #000;padding-top:2px;">F.TOTAL: <b>${fmtN(Math.max(0, gTotal - redeemRupees))}</b></div>` : ''}${(!returnMode && cashRefund > 0) ? `<div style="margin-top:4px;font-weight:800;">CASH REFUND: <b>${fmtN(cashRefund)}</b></div>` : ''}`
       : `<div style="font-weight:800;letter-spacing:0.5px;">CONTINUED →</div><div style="font-size:${Math.max(fs.pay - 1.5, 6)}pt;margin-top:2px;">PAGE ${pageIdx + 1} OF ${pageChunks.length}</div>`;
 
     return `

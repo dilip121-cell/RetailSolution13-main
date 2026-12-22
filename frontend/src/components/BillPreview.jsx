@@ -14,13 +14,13 @@ const SAMPLE_SALE = {
     {
       item: 'JEANS', size: '34', barcode: '14572007',
       qty: 1, salesperson_number: '3',
-      mrp: 1399, sub_total: 1399, dis_pct: 10, dis_rs: 140, total: 1259,
+      mrp: 1399, sub_total: 1399, dis_pct: 10, dis_rs: 140, preset_dis: 140, total: 1259,
     },
   ],
-  subtotal: 1259,
-  total: 1259,
+  subtotal: 1399,
+  total: 1200,
   mrp_total: 1399,
-  discount: 140,
+  discount: 199,
 };
 
 const fmt = (n) => Number(n || 0).toFixed(2);
@@ -191,10 +191,10 @@ const BillPreview = ({ settings, returnMode = false, scale = 2.6 }) => {
             <div>{totalQty}</div>
           </div>
           <div style={{ padding: '3px 5px', fontSize: pt(f.totals) }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>SUB TOT:</span><b>{fmt(SAMPLE_SALE.subtotal)}</b></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>TOTAL:</span><b>{fmt(SAMPLE_SALE.total)}</b></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>MRP TOT:</span><b>{fmt(SAMPLE_SALE.mrp_total)}</b></div>
-            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>TOT DIS:</span><b>{fmt(SAMPLE_SALE.discount)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>MRP TOTAL:</span><b>{fmt(SAMPLE_SALE.mrp_total)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>DISCOUNT:</span><b>{fmt(item.preset_dis)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>EXT. DIS:</span><b>{fmt(SAMPLE_SALE.discount - item.preset_dis)}</b></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span>TOT. DIS:</span><b>{fmt(SAMPLE_SALE.discount)}</b></div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 900, fontSize: pt(f.grandTotal) }}><span>G.TOTAL:</span><b>{fmt(SAMPLE_SALE.total)}</b></div>
           </div>
         </div>

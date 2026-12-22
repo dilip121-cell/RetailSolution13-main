@@ -137,15 +137,29 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
         toast.success(`Customer found: ${res.data.name}`);
       }
     } catch (e) { /* not found is OK */ }
-    // Always try loyalty lookup — backend returns 0 pts if no customer record yet.
-    try {
-      const res = await axios.get(`${API}/loyalty/by-phone/${encodeURIComponent(phone.trim())}`);
-      setLoyalty(res.data || null);
-      setRedeemInput('');
-    } catch { setLoyalty(null); }
     // Shown inside the page: a system pop-up here froze typing in the desktop app.
     setNewCustomer(found ? null : phone.trim());
   };
+
+  // Points follow whoever is on the bill: the typed phone, or the phone of the
+  // one saved customer with the typed name.
+  const nameKey = (customer.name || '').trim().toLowerCase();
+  const sameName = nameKey ? customers.filter(c => (c.name || '').trim().toLowerCase() === nameKey) : [];
+  const pointsPhone = phone.trim() || (sameName.length === 1 ? String(sameName[0].phone || '') : '');
+
+  useEffect(() => {
+    setLoyalty(null);
+    setRedeemInput('');
+    if (pointsPhone.length < 10) return undefined;
+    let stale = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await axios.get(`${API}/loyalty/by-phone/${encodeURIComponent(pointsPhone)}`);
+        if (!stale) setLoyalty(res.data || null);
+      } catch { /* no points shown if the lookup fails */ }
+    }, 300);
+    return () => { stale = true; clearTimeout(timer); };
+  }, [pointsPhone, showAddCustomer]);
 
   // Same prompt when the cashier types a NAME that isn't in the customer
   // list — fired on blur of the Customer Name field.
@@ -210,7 +224,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
           const disRs = perPieceDisRs * newQty;
           const disPct = sub > 0 ? (disRs / sub) * 100 : 0;
           const total = Math.max(0, sub - disRs);
-          return { ...c, qty: newQty, sub_total: sub, dis_pct: disPct, dis_rs: disRs, selling_discount: disRs, total, sell_price: total };
+          return { ...c, qty: newQty, preset_dis: perPieceDisRs * newQty, sub_total: sub, dis_pct: disPct, dis_rs: disRs, selling_discount: disRs, total, sell_price: total };
         }));
       } else {
         const sub = mrp;
@@ -221,6 +235,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
           fit: b.fit || '', brand: b.brand || '', colour: b.colour || '', size: b.size || '',
           qty: 1, mrp, sub_total: sub, dis_pct: disPct, dis_rs: perPieceDisRs, total,
           selling_discount: perPieceDisRs, sell_price: total,
+          preset_dis: perPieceDisRs, // barcode's own discount; anything above it is EXT. DIS.
           source: b.source, source_id: b.source_id, invoice_no: b.invoice_no,
           salesperson_number: defaultSalesperson || 'ABC',
         }]);
@@ -463,7 +478,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
       <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
         <div className="col-span-12 md:col-span-2">
           <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Sale Bill No</div>
-          <input value={viewRec ? viewRec.bill_no || '' : billNoPreview} readOnly className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} font-mono text-base`} data-testid="pos-bill-no" />
+          <input value={viewRec ? viewRec.bill_no || '' : billNoPreview} readOnly className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} font-mono font-bold text-base`} data-testid="pos-bill-no" />
         </div>
         <div className="col-span-6 md:col-span-2">
           <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Bill Date</div>
@@ -635,7 +650,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
 
         <div className="col-span-12 md:col-span-3 flex flex-col items-center justify-center">
           <div className={`text-[10px] uppercase tracking-wider ${palette.label}`}>QTY</div>
-          <div className="text-xl font-bold text-white" data-testid="pos-qty">{shown.qty}</div>
+          <div className={`text-2xl font-extrabold ${palette.total2}`} data-testid="pos-qty">{shown.qty}</div>
           <div className={`mt-1 text-[10px] uppercase tracking-wider ${palette.label}`}>Last Bill Amount</div>
           <div className={`text-2xl font-extrabold ${palette.total2}`} data-testid="pos-last-bill">₹{lastBill.amount.toFixed(2)} <span className="text-sm align-middle">({lastBill.count})</span></div>
         </div>
@@ -652,10 +667,10 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
               <div className={`mt-1 mb-1 px-2 py-1.5 rounded-md border ${isDarkMode ? 'border-amber-500/40 bg-amber-500/10' : 'border-amber-400 bg-amber-50'}`} data-testid="pos-loyalty-row">
                 <div className="flex items-center justify-between">
                   <div className={`text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} title={`Available: ${loyalty.points} pts • Redeem value ₹${loyalty.redeem_value || 1}/pt`}>
-                    Loyalty Points
+                    Redeem Points
                   </div>
                   <div className={`text-[11px] font-mono ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} data-testid="pos-loyalty-balance">
-                    Balance: <span className="font-bold">{Math.floor(loyalty.points || 0)} p</span>
+                    Available: <span className="font-bold">{Math.floor(loyalty.points || 0)} pts</span> (₹{Number((loyalty.points || 0) * (loyalty.redeem_value || 1)).toFixed(2)})
                   </div>
                 </div>
                 <div className="mt-1 grid grid-cols-[auto_1fr_auto] gap-1.5 items-center">
