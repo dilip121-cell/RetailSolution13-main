@@ -4,6 +4,7 @@ import { X, Send, Copy, Image as ImageIcon, MessageCircle, Download } from 'luci
 import { toast } from 'sonner';
 import { API } from '../App';
 import { getSettings } from '../utils/settings';
+import { assetUrl } from '../utils/assets';
 
 const DEFAULT_ASSETS = [
   { src: '/whatsapp/thank-you.png', name: 'thank-you.png', label: 'Thank-you card', slot: 'thank_you' },
@@ -57,7 +58,7 @@ const sanitizePhone = (p) => (p || '').toString().replace(/\D/g, '');
 
 // Fetch an asset URL and turn it into a File so it can be shared via navigator.share / downloaded
 const fetchAsFile = async (src, name) => {
-  const res = await fetch(src);
+  const res = await fetch(assetUrl(src));
   const blob = await res.blob();
   return new File([blob], name, { type: blob.type || 'image/png' });
 };
@@ -130,7 +131,7 @@ const WhatsAppShareModal = ({
   const downloadImages = async () => {
     for (const a of assets) {
       const link = document.createElement('a');
-      link.href = a.src;
+      link.href = assetUrl(a.src);
       link.download = a.name;
       document.body.appendChild(link);
       link.click();
@@ -201,7 +202,7 @@ const WhatsAppShareModal = ({
           <div className="grid grid-cols-2 gap-3" data-testid="wa-share-previews">
             {assets.map(a => (
               <div key={a.src} className={`rounded-lg overflow-hidden border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
-                <img src={a.src} alt={a.label} className="w-full h-40 object-contain bg-white" />
+                <img src={assetUrl(a.src)} alt={a.label} className="w-full h-40 object-contain bg-white" />
                 <div className={`px-2 py-1 text-xs flex items-center gap-1 ${sub}`}>
                   <ImageIcon className="w-3 h-3" /> {a.label}
                 </div>

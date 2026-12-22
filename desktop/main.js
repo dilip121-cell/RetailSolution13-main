@@ -60,6 +60,7 @@ async function createWindow() {
     minWidth: 1100,
     minHeight: 700,
     show: false,
+    fullscreen: true, // no title bar; F11 toggles, Alt+F4 closes
     backgroundColor: '#0f172a',
     title: 'Retail Solutions',
     icon: path.join(__dirname, 'build', 'icon.ico'),
@@ -72,6 +73,13 @@ async function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
+
+  mainWindow.webContents.on('before-input-event', (event, input) => {
+    if (input.type === 'keyDown' && input.key === 'F11') {
+      event.preventDefault();
+      mainWindow.setFullScreen(!mainWindow.isFullScreen());
+    }
+  });
 
   mainWindow.once('ready-to-show', () => mainWindow.show());
 

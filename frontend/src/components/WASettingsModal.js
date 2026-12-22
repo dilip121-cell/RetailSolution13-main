@@ -3,6 +3,7 @@ import axios from 'axios';
 import { X, Save, RefreshCw, Upload, Image as ImageIcon, MessageCircle } from 'lucide-react';
 import { toast } from 'sonner';
 import { API } from '../App';
+import { assetUrl } from '../utils/assets';
 
 const SLOT_META = {
   thank_you: { label: 'Thank-you card', fallback: '/whatsapp/thank-you.png' },
@@ -163,7 +164,7 @@ const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged }) => {
                 <div key={slot} className={`rounded-lg border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'} overflow-hidden`}>
                   <div className="bg-white h-48 flex items-center justify-center">
                     {url
-                      ? <img src={url} alt={SLOT_META[slot].label} className="max-h-full max-w-full object-contain" data-testid={`wa-settings-preview-${slot}`} />
+                      ? <img src={assetUrl(url)} alt={SLOT_META[slot].label} className="max-h-full max-w-full object-contain" data-testid={`wa-settings-preview-${slot}`} />
                       : <ImageIcon className="w-10 h-10 text-gray-300" />
                     }
                   </div>

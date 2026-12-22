@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { flushSync } from 'react-dom';
 import './App.css';
 import axios from 'axios';
+import { assetUrl } from './utils/assets';
 import { Toaster, toast } from 'sonner';
 import { 
   Lock, LogOut, Download, Upload, Trash2, Database, ShoppingCart, 
@@ -84,7 +85,7 @@ const LoginScreen = ({ onLogin, isDarkMode }) => {
       <div className="bg-white rounded-2xl p-8 w-full max-w-md border-2 border-slate-300 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)]">
         <div className="text-center mb-8">
           <img
-            src="/rs-logo.png"
+            src={assetUrl('/rs-logo.png')}
             alt="R&S Solutions Partners"
             className="h-28 w-auto mx-auto mb-5 select-none"
             draggable={false}
@@ -209,7 +210,7 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
         <div className="flex justify-between items-center mb-8">
           <div className="flex items-center gap-4">
             <img
-              src="/rs-logo.png"
+              src={assetUrl('/rs-logo.png')}
               alt="R&S Solutions Partners"
               className="h-20 w-auto select-none"
               draggable={false}
@@ -301,7 +302,7 @@ const AppWrapper = ({ appId, onBack, children, isDarkMode, toggleTheme, extraCon
                   header gradient. */}
               <div className="flex items-center justify-center w-10 h-10 rounded-md bg-white shadow-sm">
                 <img
-                  src="/rs-logo.png"
+                  src={assetUrl('/rs-logo.png')}
                   alt="R&S"
                   className="h-8 w-8 object-contain select-none"
                   draggable={false}
