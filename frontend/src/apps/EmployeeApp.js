@@ -403,6 +403,13 @@ const EmployeeApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
         ...salaryForm
       });
       toast.success('Salary saved');
+      printSalarySlip({
+        employee: selectedEmployee,
+        period: { year: selectedYear, month: selectedMonth },
+        attendanceSummary: getAttendanceSummary(),
+        advances: getEmployeeAdvances(),
+        salary: salaryForm,
+      });
       loadData();
     } catch (err) {
       toast.error('Error saving salary');

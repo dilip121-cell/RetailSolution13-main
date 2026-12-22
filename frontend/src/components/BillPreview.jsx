@@ -164,7 +164,7 @@ const BillPreview = ({ settings, returnMode = false, scale = 2.6 }) => {
             <tr>
               <td style={{ borderRight: '1px solid #000', padding: '5px 4px', fontSize: pt(f.itemRow), textAlign: 'center', width: '7%' }}>1</td>
               <td style={{ borderRight: '1px solid #000', padding: '5px 4px', fontSize: pt(f.itemRow), width: '38%' }}>
-                <div style={{ fontWeight: 700 }}>{item.item}-{item.size}</div>
+                <div style={{ whiteSpace: 'nowrap' }}><b>{item.item}</b> {item.size}</div>
                 <div style={{ fontSize: pt(f.partBc), letterSpacing: '1px' }}>{item.barcode}</div>
               </td>
               <td style={{ borderRight: '1px solid #000', padding: '5px 4px', fontSize: pt(f.itemRow), textAlign: 'center', width: '9%' }}>{item.qty}</td>

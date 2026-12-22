@@ -619,8 +619,8 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                 </div>
 
                 <div className={`p-3 rounded-lg border ${subPanel} text-xs ${textSub}`}>
-                  <b>Sticker layout (active):</b> Brand · Item · Fit on the left column · Size and ₹MRP on the right column. The 10-digit
-                  barcode encodes: source (1=PO, 2=CO) + discount (3 digits) + fit (1-digit hash) + colour (1-digit hash) + item (2-digit hash) + size rank (2 digits, S=01, M=02, L=03 …).
+                  <b>Sticker layout (active):</b> Brand · Item · Fit on the left column · Size and ₹MRP on the right column. The 7-digit
+                  barcode encodes: source (1=PO, 2=CO) + fit (1-digit hash) + colour (1-digit hash) + item (2-digit hash) + size rank (2 digits, S=01, M=02, L=03 …).
                 </div>
               </div>
 
@@ -794,14 +794,14 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                   <Tag className="w-4 h-4" /> Legacy Barcode Migration
                 </div>
                 <div className={`text-[12px] mb-3 ${textSub}`}>
-                  Rewrites every existing barcode in Purchase + CO Purchase records from the old 8-digit format to the new 10-digit format with the item-name hash. Per-piece status (in stock / sold / returned) is preserved. Run once after upgrading; idempotent.
+                  Rewrites every existing barcode in Purchase + CO Purchase records from the old 8-digit format to the current 7-digit format (10-digit codes are left as they are). Per-piece status (in stock / sold / returned) is preserved. Run once after upgrading; idempotent.
                   <br/><b>Reprint stickers</b> for in-stock pieces from each purchase's <i>View Barcode</i> screen afterwards.
                 </div>
                 <button
                   onClick={async () => {
                     const ok = await confirmAction({
                       title: 'Migrate every existing barcode?',
-                      message: 'Re-codes every barcode to the new 10-digit format. Preserves status fields and is safe to re-run.',
+                      message: 'Re-codes old 8-digit barcodes to the 7-digit format. Preserves status fields and is safe to re-run.',
                       confirmText: 'Migrate barcodes',
                     });
                     if (!ok) return;

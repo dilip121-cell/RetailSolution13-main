@@ -153,6 +153,28 @@ app.whenReady().then(async () => {
       mainWindow.webContents.focus();
     });
 
+    // Print a slip on the default printer without showing a dialog.
+    ipcMain.handle('rsoln:print-html', async (_evt, html) => {
+      const file = path.join(app.getPath('temp'), `rs-print-${Date.now()}.html`);
+      const win = new BrowserWindow({ show: false, webPreferences: { javascript: false } });
+      try {
+        fs.writeFileSync(file, html, 'utf8');
+        await win.loadFile(file);
+        return await new Promise((resolve) => {
+          win.webContents.print(
+            { silent: true, printBackground: true, pageSize: 'A4', margins: { marginType: 'none' } },
+            (ok, reason) => resolve(ok ? '' : reason || 'print failed'),
+          );
+        });
+      } catch (err) {
+        log.error('print failed', err);
+        return String(err.message || err);
+      } finally {
+        win.destroy();
+        fs.rmSync(file, { force: true });
+      }
+    });
+
     ipcMain.handle('rsoln:snapshot-now', async () => {
       const p = await takeSnapshotNow(backendPort);
       return p;

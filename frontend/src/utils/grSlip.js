@@ -1,3 +1,4 @@
+import { previewAndPrint } from './printPreview';
 // Printable GR (Goods Return) slip for the GR Entry App. Uses the SAME paper
 // width + centred A4 position as the cashier's sale bill. Shrunk by 6mm in
 // both length and breadth so the outer border never sits on the paper edge.
@@ -214,15 +215,7 @@ export const buildGRSlipHTML = ({ entry, kind, supplier }) => {
 </body></html>`;
 };
 
-export const printGRSlip = (payload) => {
-  const html = buildGRSlipHTML(payload);
-  const w = window.open('', '_blank', 'width=900,height=900');
-  if (!w) { alert('Allow pop-ups for this site to print the GR slip.'); return; }
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  setTimeout(() => { try { w.focus(); w.print(); } catch (e) { /* user can press Ctrl+P */ } }, 250);
-};
+export const printGRSlip = (payload) => previewAndPrint(buildGRSlipHTML(payload));
 
 export const downloadGRSlip = (payload) => {
   const html = buildGRSlipHTML(payload);

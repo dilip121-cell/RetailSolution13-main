@@ -13,6 +13,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('rsoln', {
   isDesktop: true,
+  printHtml: (html) => ipcRenderer.invoke('rsoln:print-html', html),
   minimize: () => ipcRenderer.send('rsoln:minimize'),
   quit: () => ipcRenderer.send('rsoln:quit'),
   refocus: () => ipcRenderer.send('rsoln:refocus'),

@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useCallback, useState } from 'react';
+import { previewAndPrint } from '../utils/printPreview';
 import Barcode from 'react-barcode';
 import { X, Printer, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
@@ -110,8 +111,6 @@ const BarcodeViewer = ({
           ...printPayload,
         ]
       : printPayload;
-    const printWindow = window.open('', '_blank', 'width=900,height=700');
-    if (!printWindow) return;
     // Layout:
     //   Paper: A4 (210mm × 297mm), no page margins.
     //   Sticker block: 137mm × 145mm, anchored to the TOP edge and horizontally
@@ -230,8 +229,7 @@ const BarcodeViewer = ({
           setTimeout(function() { try { window.focus(); window.print(); } catch(e) {} }, 350);
         </script>
       </body></html>`;
-    printWindow.document.write(html);
-    printWindow.document.close();
+    previewAndPrint(html);
   }, [purchase, invoiceNo, allBarcodes, printInStockOnly, startPosition]);
 
   // Auto-print: when the viewer is opened with autoPrint=true, fire once.

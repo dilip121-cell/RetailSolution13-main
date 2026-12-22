@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { AppWrapper, API } from '../App';
 import { buildStyledCreditNoteHTML } from '../utils/exportUtils';
+import { toast } from 'sonner';
 import { printGRSlip } from '../utils/grSlip';
 import NotEnoughBalanceDialog from '../components/NotEnoughBalanceDialog';
 
@@ -157,8 +158,9 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
         await axios.post(`${API}/standalone-grs`, poForm);
       }
       await loadData();
+      printGRSlip({ entry: poForm, kind: 'po', supplier: poForm.supplier });
       resetPo();
-      alert('PO Goods Return saved successfully!');
+      toast.success('PO Goods Return saved');
     } catch (e) {
       alert('Error saving PO GR');
     }
@@ -217,8 +219,9 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
         await axios.post(`${API}/standalone-co-grs`, coForm);
       }
       await loadData();
+      printGRSlip({ entry: coForm, kind: 'co', supplier: coForm.supplier });
       resetCo();
-      alert('CO Goods Return saved successfully!');
+      toast.success('CO Goods Return saved');
     } catch (e) {
       alert('Error saving CO GR');
     }

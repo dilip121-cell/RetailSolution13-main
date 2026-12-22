@@ -470,12 +470,14 @@ def _ranked_size_codes(sizes_dict: dict):
 
 
 def _build_barcode(source_digit: str, disc_str: str, fit_d: str, colour_d: str, item_d2: str, size_str: str) -> str:
-    return f"{source_digit}{disc_str}{fit_d}{colour_d}{item_d2}{size_str}"
+    # The sale discount (disc_str) is deliberately left out: 7 digits =
+    # source + fit + colour + item (2) + size (2).
+    return f"{source_digit}{fit_d}{colour_d}{item_d2}{size_str}"
 
 
 async def _generate_barcodes_for_item(ref_item: dict, source_digit: str, used=None):
     """Generate one barcode entry per piece. All pieces of the same SKU
-    (source+disc+fit+colour+item+size-rank) share the same 10-digit barcode.
+    (source+disc+fit+colour+item+size-rank) share the same 7-digit barcode.
     The per-piece `status` field tracks individual life-cycle (in_stock /
     sold / returned) so a multi-piece SKU can still be sold and returned
     piecewise. The 2-digit item-name hash prevents collisions between
@@ -574,8 +576,10 @@ async def regenerate_legacy_barcodes():
             default_new = cmap.get('')
             for bc in ri.get('barcodes', []) or []:
                 size = str(bc.get('size', '') or '')
-                new_code = cmap.get(size) or default_new
                 old_code = bc.get('code', '')
+                # Only very old 8-digit codes are re-coded; printed 10-digit and
+                # current 7-digit stickers stay valid.
+                new_code = (cmap.get(size) or default_new) if len(old_code) == 8 else old_code
                 if new_code and new_code != old_code:
                     changes.append({
                         "kind": "purchase",
@@ -602,8 +606,10 @@ async def regenerate_legacy_barcodes():
             default_new = cmap.get('')
             for bc in it.get('barcodes', []) or []:
                 size = str(bc.get('size', '') or '')
-                new_code = cmap.get(size) or default_new
                 old_code = bc.get('code', '')
+                # Only very old 8-digit codes are re-coded; printed 10-digit and
+                # current 7-digit stickers stay valid.
+                new_code = (cmap.get(size) or default_new) if len(old_code) == 8 else old_code
                 if new_code and new_code != old_code:
                     changes.append({
                         "kind": "co_purchase",

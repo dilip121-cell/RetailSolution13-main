@@ -1,3 +1,4 @@
+import { previewAndPrint } from './printPreview';
 // Builds a printable Salary Summary slip in the SAME paper dimensions and
 // page positioning as the cashier's sale bill. We read the live paperWidth
 // + paper position from Settings (the same source the Billing app uses) so
@@ -257,21 +258,7 @@ export const buildSalarySlipHTML = ({ employee, period, attendanceSummary, advan
 };
 
 // Open a popup and trigger print. Matches the cashier's bill print flow.
-export const printSalarySlip = (payload) => {
-  const html = buildSalarySlipHTML(payload);
-  const w = window.open('', '_blank', 'width=900,height=900');
-  if (!w) {
-    alert('Allow pop-ups for this site to print the salary slip.');
-    return;
-  }
-  w.document.open();
-  w.document.write(html);
-  w.document.close();
-  // Give the browser a moment to lay out, then print.
-  setTimeout(() => {
-    try { w.focus(); w.print(); } catch (e) { /* user can press Ctrl+P */ }
-  }, 250);
-};
+export const printSalarySlip = (payload) => previewAndPrint(buildSalarySlipHTML(payload));
 
 // Save the exact same printable slip as an HTML file the shopkeeper can
 // archive / mail. Browsers reliably open .html for print/PDF.

@@ -1,4 +1,6 @@
 // Shared helpers + tiny components for the Billing App tabs
+import JsBarcode from 'jsbarcode';
+import { previewAndPrint } from '../../utils/printPreview';
 import React from 'react';
 import { toast } from 'sonner';
 import { X } from 'lucide-react';
@@ -54,7 +56,7 @@ const escapeHtml = (s) => String(s == null ? '' : s)
 
 const _settings = () => getSettings();
 
-const buildReceiptHtml = (sale, { returnMode = false } = {}) => {
+const buildReceiptHtml = (sale, { returnMode = false, perPage = 5 } = {}) => {
   const s = _settings();
   const sign = returnMode ? -1 : 1;
   const title = returnMode ? 'SALE RETURN BILL' : (s.bill?.title || 'BILL OF SUPPLY');
@@ -81,13 +83,12 @@ const buildReceiptHtml = (sale, { returnMode = false } = {}) => {
     const amount = Number(it.total || (lineSubtotal - discRs)) * sign;
     const discLabel = discRs > 0 ? fmtN(discRs) : '';
     const descBits = [brand, fit, colour, size].filter(Boolean);
-    const desc = descBits.join(' · ');
+    const desc = descBits.join(' ');
     return `
       <tr class="item">
         <td class="sr">${idxOnPage}</td>
         <td class="part">
-          <div class="part-main">${escapeHtml(item)}</div>
-          ${desc ? `<div class="part-desc">${escapeHtml(desc)}</div>` : ''}
+          <div class="part-line"><span class="part-main">${escapeHtml(item)}</span>${desc ? ` <span class="part-desc">${escapeHtml(desc)}</span>` : ''}</div>
           ${bc ? `<div class="part-bc">${escapeHtml(bc)}</div>` : ''}
         </td>
         <td class="qty">${qty}</td>
@@ -103,7 +104,7 @@ const buildReceiptHtml = (sale, { returnMode = false } = {}) => {
   // Five items per page is the user-fixed limit (matches the 106×146 mm
   // slip's printable area). Long bills paginate and the final sheet
   // accumulates SUB TOT / TOT DIS / G.TOTAL across every page.
-  const ITEMS_PER_PAGE = 5;
+  const ITEMS_PER_PAGE = perPage;
   const pageChunks = [];
   for (let i = 0; i < lines.length; i += ITEMS_PER_PAGE) {
     pageChunks.push(lines.slice(i, i + ITEMS_PER_PAGE));
@@ -222,22 +223,28 @@ const buildReceiptHtml = (sale, { returnMode = false } = {}) => {
   .meta .left .cust-ph{font-weight:600;font-size:${Math.max(fs.customer - 1.5, 7)}pt;opacity:0.85;}
   .meta .right{padding:${padMeta-1}px ${padMeta+1}px;font-size:${fs.meta}pt;display:flex;flex-direction:column;gap:1px;}
   .meta .right b{font-weight:800;}
-  table.items{width:100%;border-collapse:collapse;border:${bw}px solid #000;${sectionGapMm > 0 ? `margin-top:${sectionGapMm}mm;` : 'border-top:none;'}}
+  table.items{table-layout:fixed;width:100%;border-collapse:collapse;border:${bw}px solid #000;${sectionGapMm > 0 ? `margin-top:${sectionGapMm}mm;` : 'border-top:none;'}}
   table.items thead{display:table-header-group;}
   table.items thead th{border-bottom:${ibw}px solid #000;border-right:${ibw}px solid #000;padding:${padCellY+1}px ${padCellX-1}px;font-size:${fs.itemHeader}pt;font-weight:800;text-align:center;}
   table.items thead th:last-child{border-right:none;}
   table.items tbody tr{page-break-inside:avoid;break-inside:avoid;}
   table.items td{border-right:${ibw}px solid #000;padding:${padCellY}px ${padCellX}px;font-size:${fs.itemRow}pt;vertical-align:top;}
   table.items td:last-child{border-right:none;}
-  table.items td.sr{text-align:center;width:7%;}
-  table.items td.part{width:38%;}
-  .part-main{font-weight:700;line-height:1.15;}
-  .part-desc{font-size:${fs.partDesc}pt;line-height:1.15;opacity:0.9;}
+  table.items td.sr{text-align:center;}
+  table.items td.part{padding-left:2px;padding-right:1px;}
+  table.items col.c-sr{width:6%;}
+  table.items col.c-qty{width:8%;}
+  table.items col.c-sp{width:6%;}
+  table.items col.c-rate{width:16%;}
+  table.items col.c-amt{width:17%;}
+  .part-line{white-space:nowrap;overflow:hidden;line-height:1.2;}
+  .part-main{font-weight:700;}
+  .part-desc{font-size:${(fs.partDesc / fs.itemRow).toFixed(2)}em;}
   .part-bc{font-size:${fs.partBc}pt;letter-spacing:1px;line-height:1.15;}
-  table.items td.qty{text-align:center;width:9%;}
-  table.items td.sp{text-align:center;width:9%;}
-  table.items td.rate{text-align:right;width:17%;}
-  table.items td.amount{text-align:right;width:20%;font-weight:700;}
+  table.items td.qty{text-align:center;}
+  table.items td.sp{text-align:center;}
+  table.items td.rate{text-align:right;}
+  table.items td.amount{text-align:right;font-weight:700;}
   .amount .disc{font-size:${Math.max(fs.partBc - 0.5, 8)}pt;font-weight:600;}
   /* Spacer makes the body fill so totals always sit at the bottom of the page */
   .spacer{flex:1 1 auto;min-height:6mm;border:${bw}px solid #000;border-top:none;border-bottom:none;}
@@ -271,7 +278,6 @@ const buildReceiptHtml = (sale, { returnMode = false } = {}) => {
          .spacer{display:none;}`}
   }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 </head><body>
 ${(() => {
   // Per-page totals carry forward — runs from page 1 to the final page.
@@ -351,6 +357,7 @@ ${(() => {
     </div>
   </div>
   <table class="items">
+    <colgroup><col class="c-sr"><col><col class="c-qty">${s.bill?.showSPColumn ? '<col class="c-sp">' : ''}<col class="c-rate"><col class="c-amt"></colgroup>
     <thead>
       <tr>
         <th>SR</th>
@@ -392,22 +399,63 @@ ${(() => {
 })()}
 <script>
   window.addEventListener('load', function () {
-    try {
-      JsBarcode('#bn-barcode', ${JSON.stringify(String(billNo))}, {
-        format: 'CODE128', height: 32, width: 1.4, fontSize: 0, margin: 0, displayValue: false
-      });
-    } catch (e) { /* ignore */ }
     setTimeout(function () { window.print(); }, 200);
   });
 </script>
 </body></html>`;
 };
 
+// Shrink each "name + details" line until it fits its column; wrap only if
+// it still cannot fit at the smallest readable size.
+const fitItemLines = (doc) => {
+  doc.querySelectorAll('.part-line').forEach((el) => {
+    let px = parseFloat(doc.defaultView.getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth && px > 6.5) {
+      px -= 0.25;
+      el.style.fontSize = `${px}px`;
+    }
+    if (el.scrollWidth > el.clientWidth) el.style.whiteSpace = 'normal';
+  });
+};
+
+// Drawn from the bundled library, so it prints without internet.
+const drawBillBarcode = (doc, sale) => {
+  const svg = doc.getElementById('bn-barcode');
+  if (!svg) return;
+  try {
+    JsBarcode(svg, String(sale.bill_no || sale.id || '—'), {
+      format: 'CODE128', height: 32, width: 1.4, margin: 0, displayValue: false,
+    });
+  } catch { svg.setAttribute('height', '32'); }
+};
+
+// A slip must never grow past the paper: lay it out off-screen and lower the
+// items per page until every sheet fits, so extra items move to a new page.
+const itemsPerPageFor = (sale, opts) => {
+  const { slipH } = getPaperDims(_settings());
+  if (!slipH) return 5; // roll paper has no fixed height
+  const frame = document.createElement('iframe');
+  frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;height:1200px;visibility:hidden';
+  document.body.appendChild(frame);
+  let perPage = 5;
+  try {
+    const doc = frame.contentDocument;
+    const limit = (slipH * 96) / 25.4 + 2;
+    for (; perPage > 1; perPage -= 1) {
+      const html = buildReceiptHtml(sale, { ...opts, perPage })
+        .replace(/<script[\s\S]*?<\/script>/g, '');
+      doc.open(); doc.write(html); doc.close();
+      drawBillBarcode(doc, sale);
+      fitItemLines(doc);
+      if ([...doc.querySelectorAll('.sheet')].every((el) => el.offsetHeight <= limit)) break;
+    }
+  } finally { frame.remove(); }
+  return perPage;
+};
+
 const printReceipt = (sale, opts = {}) => {
-  const html = buildReceiptHtml(sale, opts);
-  const w = window.open('', '_blank', 'width=480,height=720');
-  if (!w) { toast.error('Allow popups to print'); return; }
-  w.document.open(); w.document.write(html); w.document.close();
+  const html = buildReceiptHtml(sale, { ...opts, perPage: itemsPerPageFor(sale, opts) });
+  previewAndPrint(html, (doc) => { drawBillBarcode(doc, sale); fitItemLines(doc); });
 };
 
 // Convenience helper used by the Sale Return tab — prints a return-formatted bill.
@@ -556,12 +604,7 @@ const buildExchangeHtml = (data) => {
 </body></html>`;
 };
 
-const printExchangeSlip = (data) => {
-  const html = buildExchangeHtml(data);
-  const w = window.open('', '_blank', 'width=480,height=720');
-  if (!w) { toast.error('Allow popups to print'); return; }
-  w.document.open(); w.document.write(html); w.document.close();
-};
+const printExchangeSlip = (data) => previewAndPrint(buildExchangeHtml(data));
 
 
 const Field = ({ label, children, isDarkMode }) => (
