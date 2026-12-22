@@ -205,7 +205,7 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
 
   return (
     <div className={`min-h-screen p-6 transition-colors duration-300 ${isDarkMode ? 'hub-bg-dark' : 'hub-bg'}`}>
-      <div className="max-w-7xl mx-auto">
+      <div className="w-full">
         {/* Header */}
         <div className="flex justify-between items-center mb-8">
           <div className="flex items-center gap-4">
@@ -276,67 +276,28 @@ const Dashboard = ({ onLogout, onSelectApp, isDarkMode, toggleTheme }) => {
 };
 
 // ==================== APP WRAPPER ====================
-// `extraControls` is a render slot the individual apps can use to inject
-// custom controls into the top bar (to the LEFT of the theme toggle). The
-// Billing app uses it to render the "Show/Hide tab header" dropdown.
-const AppWrapper = ({ appId, onBack, children, isDarkMode, toggleTheme, extraControls = null }) => {
-  const app = APPS.find(a => a.id === appId);
-  
-  return (
-    <div className={`min-h-screen flex flex-col transition-colors duration-300 ${isDarkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-white'}`}>
-      {/* App Header */}
-      <div className={`bg-gradient-to-r ${app?.color || 'from-blue-500 to-blue-600'} px-4 py-2 shadow-lg`}>
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={onBack}
-              className="p-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-all"
-              data-testid="back-to-dashboard"
-            >
-              <Home className="w-4 h-4 text-white" />
-            </button>
-            <div className="flex items-center gap-2">
-              {/* RS monogram — keeps brand identity consistent across all
-                  in-app screens. A white-tinted card backs the colourful
-                  metallic logo so it stays visible on every coloured
-                  header gradient. */}
-              <div className="flex items-center justify-center w-10 h-10 rounded-md bg-white shadow-sm">
-                <img
-                  src={assetUrl('/rs-logo.png')}
-                  alt="R&S"
-                  className="h-8 w-8 object-contain select-none"
-                  draggable={false}
-                />
-              </div>
-              <h1 className="text-base font-bold text-white">{app?.name || 'App'}</h1>
-            </div>
-          </div>
-          {/* Right side controls — app-specific extras + theme toggle.
-              The Resolution picker moved to Settings → System exclusively
-              (was cluttering every app's top bar). */}
-          <div className="flex items-center gap-2">
-            {extraControls}
-            <button
-              onClick={toggleTheme}
-              className="flex items-center gap-1 px-2.5 py-1.5 bg-white/20 rounded-lg hover:bg-white/30 transition-all text-white text-xs"
-              data-testid="theme-toggle-btn"
-            >
-              {isDarkMode ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              {isDarkMode ? 'Light' : 'Dark'}
-            </button>
-          </div>
-        </div>
-      </div>
-      
-      {/* App Content */}
-      <div className="flex-1 px-3 py-2 overflow-auto">
-        <div className="max-w-7xl mx-auto">
-          {children}
-        </div>
+// No top bar: a slim left strip holds Home (and app-specific extras such as the
+// Billing tab menu), so each page gets the full height of the screen.
+export const SideRail = ({ onBack, isDarkMode, children = null }) => (
+  <div className={`w-10 shrink-0 flex flex-col items-center gap-2 py-2 border-r ${isDarkMode ? 'bg-slate-900 border-slate-700' : 'bg-slate-100 border-slate-200'}`}>
+    <button onClick={onBack} title="Home" data-testid="back-to-dashboard"
+      className="p-2 rounded-lg bg-blue-600 text-white hover:bg-blue-700">
+      <Home className="w-4 h-4" />
+    </button>
+    {children}
+  </div>
+);
+
+const AppWrapper = ({ onBack, children, isDarkMode, extraControls = null }) => (
+  <div className={`h-screen flex transition-colors duration-300 ${isDarkMode ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900' : 'bg-white'}`}>
+    <SideRail onBack={onBack} isDarkMode={isDarkMode}>{extraControls}</SideRail>
+    <div className="flex-1 min-w-0 px-2 py-2 overflow-auto">
+      <div className="app-fill min-h-full flex flex-col">
+        {children}
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 // ==================== PURCHASE APP ====================
 const PurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {

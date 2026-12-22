@@ -194,3 +194,6 @@ table {
 .logout-3d:focus:not(:focus-visible) {
   outline: none;
 }
+
+/* The main panel of each app stretches to the bottom of the screen. */
+.app-fill > :last-child { flex: 1 0 auto; }

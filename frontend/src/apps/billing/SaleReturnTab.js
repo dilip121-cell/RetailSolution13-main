@@ -246,7 +246,7 @@ const SaleReturnTab = ({ isDarkMode, onExchange }) => {
   const shownTotal = viewRec ? Number(viewRec.sell_price || 0) : totalRefund;
 
   return (
-    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ height: 'calc(100vh - 108px)' }} data-testid="sale-return-screen">
+    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ flex: '1 1 0', minHeight: 0 }} data-testid="sale-return-screen">
       <RecordNav type="return" isDarkMode={isDarkMode} onView={showRecord} />
       <fieldset disabled={!!viewRec} className="contents">
       {/* ===== Top strip — matches SaleTab structure ===== */}

@@ -463,7 +463,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
   ];
 
   return (
-    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ height: `calc(100vh - ${tabsVisible ? 108 : 60}px)` }} data-testid="pos-screen">
+    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ flex: '1 1 0', minHeight: 0 }} data-testid="pos-screen">
       <RecordNav type="sale" isDarkMode={isDarkMode} onView={showRecord} />
       <fieldset disabled={!!viewRec} className="contents">
       {/* ===== Top strip ===== */}

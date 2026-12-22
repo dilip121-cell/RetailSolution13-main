@@ -1,3 +1,4 @@
+import { SideRail } from '../App';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import {
@@ -406,35 +407,9 @@ export default function PerformanceApp({ onBack, isDarkMode, toggleTheme }) {
   const ChartWrapper = chartType === 'area' ? AreaChart : ComposedChart;
 
   return (
-    <div className={`min-h-screen ${pageBg} transition-colors duration-300`}>
-      {/* Header */}
-      <div className={`sticky top-0 z-20 ${isDarkMode ? 'bg-slate-800/95' : 'bg-white/95'} backdrop-blur border-b ${isDarkMode ? 'border-slate-700' : 'border-slate-200'} shadow-sm`}>
-        <div className="max-w-7xl mx-auto px-6 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button onClick={onBack} className={`p-2 rounded-lg ${isDarkMode ? 'hover:bg-slate-700 text-white' : 'hover:bg-slate-100 text-slate-700'}`} data-testid="performance-back-btn">
-              <Home className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-fuchsia-500 to-violet-600 flex items-center justify-center shadow-lg">
-                <TrendingUp className="w-5 h-5 text-white" />
-              </div>
-              <div>
-                <h1 className={`text-lg font-bold ${textCls}`}>Performance Analytics</h1>
-                <p className={`text-[10px] uppercase tracking-widest ${subTextCls}`}>Ratios · Trends · YoY Comparison</p>
-              </div>
-            </div>
-          </div>
-          <button
-            onClick={toggleTheme}
-            className={`p-2 rounded-lg ${isDarkMode ? 'hover:bg-slate-700 text-yellow-300' : 'hover:bg-slate-100 text-slate-600'}`}
-            data-testid="performance-theme-toggle"
-          >
-            {isDarkMode ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
-          </button>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-6 space-y-6">
+    <div className={`h-screen flex ${pageBg} transition-colors duration-300`}>
+      <SideRail onBack={onBack} isDarkMode={isDarkMode} />
+      <div className="flex-1 min-w-0 overflow-auto px-4 py-4 space-y-6">
         {/* Toolbar */}
         <div className={`rounded-2xl border ${cardBg} p-5 space-y-4 shadow-sm`}>
           {/* FY chips */}
