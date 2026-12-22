@@ -1,0 +1,47 @@
+name: Build Windows installer
+on: workflow_dispatch
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      CI: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install backend dependencies
+        run: pip install -r backend/requirements.txt pyinstaller
+
+      - name: Install frontend and desktop dependencies
+        shell: bash
+        run: |
+          cd frontend
+          sed -i '/@emergentbase\/visual-edits/d' package.json
+          yarn install
+          cd ../desktop
+          yarn install
+
+      - name: Download MongoDB
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://fastdl.mongodb.org/windows/mongodb-windows-x86_64-7.0.14.zip -OutFile mongo.zip
+          Expand-Archive mongo.zip -DestinationPath mongo
+          New-Item -ItemType Directory -Force desktop/resources/mongodb/bin | Out-Null
+          $exe = Get-ChildItem mongo -Recurse -Filter mongod.exe | Select-Object -First 1
+          Copy-Item $exe.FullName desktop/resources/mongodb/bin/
+
+      - name: Build installer
+        working-directory: desktop
+        run: npm run dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RetailSolutions-Setup
+          path: desktop/release/*.exe
+          if-no-files-found: error
