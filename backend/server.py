@@ -1,3 +1,8 @@
+import hashlib
+import hmac
+import secrets
+from fastapi import Request
+from fastapi.responses import JSONResponse
 from fastapi import FastAPI, APIRouter, HTTPException, Body, UploadFile, File, Form
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
@@ -351,19 +356,60 @@ async def _load_app_settings() -> dict:
     return _merge_settings(APP_SETTINGS_DEFAULTS, doc)
 
 
+# ---- Password hashing: the database and backups never hold readable passwords.
+_PW_DEFAULTS = {"hubPassword": "ADMIN", "cashierPassword": "CASHIER", "purchasePassword": "PO"}
+
+
+def _hash_password(password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
+    return f"pbkdf2${salt}${digest}"
+
+
+def _check_password(password: str, stored: str) -> bool:
+    if stored.startswith("pbkdf2$"):
+        _, salt, digest = stored.split("$", 2)
+        given = hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
+        return hmac.compare_digest(given, digest)
+    return hmac.compare_digest(password.encode(), stored.encode())
+
+
+def _without_passwords(settings: dict) -> dict:
+    return {**settings, "auth": {k: "" for k in _PW_DEFAULTS}}
+
+
+@app.on_event("startup")
+async def _hash_stored_passwords():
+    """Convert passwords saved as plain text by older versions (or restored
+    from an old backup)."""
+    doc = await db.find_one("settings", {"key": "app"}) or {}
+    auth = dict(doc.get("auth") or {})
+    plain = {k: v for k, v in auth.items() if v and not str(v).startswith("pbkdf2$")}
+    if plain:
+        auth.update({k: _hash_password(str(v)) for k, v in plain.items()})
+        await db.upsert_one("settings", {"key": "app"}, {**doc, "key": "app", "auth": auth})
+
+
 @api_router.get("/app-settings")
 async def get_app_settings():
-    return await _load_app_settings()
+    return _without_passwords(await _load_app_settings())
 
 
 @api_router.put("/app-settings")
 async def update_app_settings(payload: Dict[str, Any] = Body(...)):
     current = await _load_app_settings()
-    merged = _merge_settings(current, payload or {})
+    payload = dict(payload or {})
+    # A blank box means "keep the current password"; anything typed is hashed.
+    new_auth = payload.pop("auth", None) or {}
+    merged = _merge_settings(current, payload)
+    merged["auth"] = {
+        **(current.get("auth") or {}),
+        **{k: _hash_password(str(v)) for k, v in new_auth.items() if k in _PW_DEFAULTS and v},
+    }
     merged["key"] = "app"
     merged["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.upsert_one("settings", {"key": "app"}, merged)
-    return await _load_app_settings()
+    return _without_passwords(await _load_app_settings())
 
 
 # ==================== AUTH ====================
@@ -372,11 +418,11 @@ async def update_app_settings(payload: Dict[str, Any] = Body(...)):
 async def login(request: LoginRequest):
     s = await _load_app_settings()
     auth = s.get("auth") or {}
-    if request.password == (auth.get("hubPassword") or "ADMIN"):
+    if _check_password(request.password, auth.get("hubPassword") or "ADMIN"):
         return LoginResponse(success=True, message="Login successful", role="admin")
-    if request.password == (auth.get("cashierPassword") or "CASHIER"):
+    if _check_password(request.password, auth.get("cashierPassword") or "CASHIER"):
         return LoginResponse(success=True, message="Login successful", role="cashier")
-    if request.password == (auth.get("purchasePassword") or "PO"):
+    if _check_password(request.password, auth.get("purchasePassword") or "PO"):
         return LoginResponse(success=True, message="Login successful", role="purchase")
     return LoginResponse(success=False, message="Invalid password", role="")
 
@@ -3311,6 +3357,17 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# Desktop app only: every request must carry the secret created at launch, so
+# websites and other programs cannot use this server. Unset (web/dev) = open.
+@app.middleware("http")
+async def _require_app_token(request: Request, call_next):
+    token = os.environ.get("RSOLN_API_TOKEN")
+    if token and request.method != "OPTIONS" and not hmac.compare_digest(
+            request.headers.get("x-rs-token", "").encode(), token.encode()):
+        return JSONResponse({"detail": "Not allowed"}, status_code=401)
+    return await call_next(request)
 
 
 # ==================== DESKTOP ENTRYPOINT ====================

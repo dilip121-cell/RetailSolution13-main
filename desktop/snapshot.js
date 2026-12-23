@@ -101,7 +101,8 @@ function getConfig() {
 function fetchExportAll(port) {
   return new Promise((resolve, reject) => {
     const req = http.get(
-      { host: '127.0.0.1', port, path: '/api/export-all', timeout: 60000 },
+      { host: '127.0.0.1', port, path: '/api/export-all', headers: { 'X-RS-Token': process.env.RSOLN_API_TOKEN || '' },
+        timeout: 60000 },
       (res) => {
         if (res.statusCode !== 200) {
           res.resume();

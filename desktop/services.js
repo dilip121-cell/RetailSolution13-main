@@ -167,7 +167,8 @@ function waitForBackend(port, timeoutSec = 30) {
     const started = Date.now();
     (function ping() {
       const req = http.get(
-        { host: '127.0.0.1', port, path: '/api/app-settings', timeout: 1500 },
+        { host: '127.0.0.1', port, path: '/api/app-settings', timeout: 1500,
+          headers: { 'X-RS-Token': process.env.RSOLN_API_TOKEN || '' } },
         (res) => {
           if (res.statusCode && res.statusCode < 500) {
             res.resume();

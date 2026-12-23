@@ -101,9 +101,10 @@ export const DEFAULT_SETTINGS = {
   // Defaults match the legacy hardcoded values so behaviour is unchanged
   // until the shopkeeper edits them from Settings → System.
   auth: {
-    hubPassword: 'ADMIN',
-    cashierPassword: 'CASHIER',
-    purchasePassword: 'PO',
+    // Never kept on this side: blank means "unchanged".
+    hubPassword: '',
+    cashierPassword: '',
+    purchasePassword: '',
   },
   // GST rates (in %) — Input GST is the default used by the Purchase wizard
   // for CGST / SGST / IGST fields, Output GST drives the POS billing
@@ -257,7 +258,8 @@ export const getSettings = () => {
 
 export const saveSettings = (patch) => {
   const next = deepMerge(getSettings(), patch || {});
-  localStorage.setItem(KEY, JSON.stringify(next));
+  // New passwords go to the server below but are not stored in the browser.
+  localStorage.setItem(KEY, JSON.stringify({ ...next, auth: DEFAULT_SETTINGS.auth }));
   window.dispatchEvent(new CustomEvent('rsolns:settings-changed', { detail: next }));
   // Fire-and-forget sync to backend so the server-side passwords + GST
   // rates stay aligned with what the shopkeeper just saved. Failures are
@@ -313,7 +315,7 @@ export const loadSettingsFromServer = async () => {
     const res = await fetch(`${_apiBase()}/app-settings`);
     if (!res.ok) return null;
     const remote = await res.json();
-    const merged = deepMerge(getSettings(), remote || {});
+    const merged = { ...deepMerge(getSettings(), remote || {}), auth: DEFAULT_SETTINGS.auth };
     localStorage.setItem(KEY, JSON.stringify(merged));
     window.dispatchEvent(new CustomEvent('rsolns:settings-changed', { detail: merged }));
     return merged;

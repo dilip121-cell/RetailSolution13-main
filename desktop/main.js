@@ -20,6 +20,7 @@
 
 const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const path = require('path');
+const crypto = require('crypto');
 const fs = require('fs');
 const log = require('electron-log');
 
@@ -32,6 +33,9 @@ const {
   getConfig: getSnapshotConfig,
   saveConfig: saveSnapshotConfig,
 } = require('./snapshot');
+
+// New random secret on every launch; the backend inherits it from the environment.
+process.env.RSOLN_API_TOKEN = crypto.randomBytes(32).toString('hex');
 
 // Force the human-friendly product name for app.getPath('userData'), so all
 // user data lives in %APPDATA%\Retail Solutions instead of the internal
@@ -73,6 +77,15 @@ async function createWindow() {
   });
 
   Menu.setApplicationMenu(null);
+
+  // Only this app's window knows the secret the backend asks for.
+  mainWindow.webContents.session.webRequest.onBeforeSendHeaders((details, callback) => {
+    const headers = details.requestHeaders;
+    if (details.url.startsWith(`http://127.0.0.1:${global.APP_BACKEND_PORT}/`)) {
+      headers['X-RS-Token'] = process.env.RSOLN_API_TOKEN;
+    }
+    callback({ requestHeaders: headers });
+  });
 
   mainWindow.webContents.on('before-input-event', (event, input) => {
     if (input.type === 'keyDown' && input.key === 'F11') {

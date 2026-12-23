@@ -684,6 +684,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                     <input
                       type="text"
                       value={draft.auth?.hubPassword ?? ''}
+                      placeholder="Leave blank to keep current"
                       onChange={(e) => update('auth', 'hubPassword', e.target.value)}
                       data-testid="settings-auth-hubPassword"
                       className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`}
@@ -694,6 +695,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                     <input
                       type="text"
                       value={draft.auth?.cashierPassword ?? ''}
+                      placeholder="Leave blank to keep current"
                       onChange={(e) => update('auth', 'cashierPassword', e.target.value)}
                       data-testid="settings-auth-cashierPassword"
                       className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`}
@@ -704,6 +706,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                     <input
                       type="text"
                       value={draft.auth?.purchasePassword ?? ''}
+                      placeholder="Leave blank to keep current"
                       onChange={(e) => update('auth', 'purchasePassword', e.target.value)}
                       data-testid="settings-auth-purchasePassword"
                       className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`}
