@@ -10,6 +10,7 @@ import { cardBg, inputBg, textMain, textSub, fmt, FooterRow, printReceipt, print
 import WhatsAppShareModal from '../../components/WhatsAppShareModal';
 import CustomerForm from './CustomerForm';
 import RecordNav from './RecordNav';
+import './pos-theme.css';
 import NotEnoughBalanceDialog from '../../components/NotEnoughBalanceDialog';
 import StockCheckModal from '../../components/StockCheckModal';
 
@@ -471,40 +472,29 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
   ];
 
   return (
-    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ flex: '1 1 0', minHeight: 0 }} data-testid="pos-screen">
+    <div className={`pos-f ${isDarkMode ? palette.shell : 'pos-light'}`} data-testid="pos-screen">
       <RecordNav type="sale" isDarkMode={isDarkMode} onView={showRecord} />
       <fieldset disabled={!!viewRec} className="contents">
-      {/* ===== Top strip ===== */}
-      <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
-        <div className="col-span-12 md:col-span-2">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Sale Bill No</div>
-          <input value={viewRec ? viewRec.bill_no || '' : billNoPreview} readOnly className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} font-mono font-bold text-base`} data-testid="pos-bill-no" />
+      <div className="pos-main">
+        <div className="pos-left">
+          <div className="pos-fields">
+            <div>
+          <div className="pos-lbl">Sale Bill No</div>
+          <input value={viewRec ? viewRec.bill_no || '' : billNoPreview} readOnly className={`pos-in ${palette.input}`} data-testid="pos-bill-no" />
         </div>
-        <div className="col-span-6 md:col-span-2">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Bill Date</div>
-          <input value={(viewRec ? new Date(viewRec.created_at || viewRec.date) : today).toLocaleDateString('en-GB')} readOnly className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`} data-testid="pos-bill-date" />
+            <div>
+          <div className="pos-lbl">Bill Date</div>
+          <input value={(viewRec ? new Date(viewRec.created_at || viewRec.date) : today).toLocaleDateString('en-GB')} readOnly className={`pos-in ${palette.input}`} data-testid="pos-bill-date" />
         </div>
-        <div className="col-span-12 md:col-span-4">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Barcode</div>
-          <input
-            ref={scanRef}
-            value={scanCode}
-            onChange={(e) => setScanCode(e.target.value)}
-            onKeyDown={handleScan}
-            placeholder="Scan or type, then Enter"
-            data-testid="pos-barcode"
-            className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} font-mono text-base`}
-          />
-        </div>
-        <div className="col-span-6 md:col-span-2">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label} flex items-center gap-1.5`}>
+            <div>
+          <div className="pos-lbl flex items-center gap-1.5">
             <input type="checkbox" defaultChecked className="accent-blue-600" /> Salesmen
           </div>
           <select
             value={defaultSalesperson}
             onChange={(e) => setDefaultSalesperson(e.target.value || 'ABC')}
             data-testid="pos-default-salesperson"
-            className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
+            className={`pos-in ${palette.input}`}
           >
             <option value="ABC">ABC</option>
             {employees.map((e) => (
@@ -514,19 +504,21 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
             ))}
           </select>
         </div>
-        <div className="col-span-12 md:col-span-2 flex items-end">
-          <div className={`w-full px-3 py-2 rounded-md ${palette.total} font-bold text-2xl text-right tracking-wider`} data-testid="pos-running-total">
-            ₹{shown.final.toFixed(2)}
           </div>
+          <div>
+          <div className="pos-lbl">Barcode</div>
+          <input
+            ref={scanRef}
+            value={scanCode}
+            onChange={(e) => setScanCode(e.target.value)}
+            onKeyDown={handleScan}
+            placeholder="Scan or type, then Enter"
+            data-testid="pos-barcode"
+            className={`pos-in pos-scan ${palette.input}`}
+          />
         </div>
-      </div>
-
-      {/* ===== Body: cart + actions ===== */}
-      <div className="flex-1 min-h-0 grid grid-cols-12 gap-2 p-2">
-        {/* Cart table */}
-        <div className="col-span-12 lg:col-span-9 min-h-0 flex flex-col">
-          <div className="flex-1 min-h-0 overflow-auto rounded-md">
-            <table className={`w-full text-xs ${rows.length === 0 ? palette.emptyArea : ''}`}>
+          <div className="pos-table">
+            <table className={`${rows.length === 0 ? palette.emptyArea : ''}`}>
               <thead className="sticky top-0 z-10">
                 <tr className={`${palette.th}`}>
                   <th className="px-1.5 py-1.5 text-left">SR.NO</th>
@@ -549,7 +541,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                     <td className="px-1.5 py-1">{i + 1}</td>
                     <td className="px-1.5 py-1">
                       <div className="font-medium leading-tight">{c.item}</div>
-                      <div className="text-[10px] opacity-75 leading-tight">
+                      <div className="text-xs opacity-75 leading-tight">
                         {[c.brand, c.fit, c.colour, c.size].filter(Boolean).join(' · ')}
                       </div>
                     </td>
@@ -557,12 +549,12 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                     <td className="px-1.5 py-1 text-right">{Number(c.mrp).toFixed(2)}</td>
                     <td className="px-1.5 py-1 text-right">{Number(c.sub_total).toFixed(2)}</td>
                     <td className="px-1.5 py-1 text-right">
-                      <input type="number" value={Number(c.dis_rs).toFixed(2)} onChange={(e) => updateLineDisRs(c.barcode, e.target.value)} className={`w-16 px-1 py-0.5 rounded ${palette.input} text-right text-xs`} step="0.01" />
+                      <input type="number" value={Number(c.dis_rs).toFixed(2)} onChange={(e) => updateLineDisRs(c.barcode, e.target.value)} className={`w-16 px-1 py-0.5 rounded ${palette.input} text-right text-sm font-bold`} step="0.01" />
                     </td>
                     <td className="px-1.5 py-1 text-right font-semibold">{Number(c.total).toFixed(2)}</td>
-                    <td className="px-1.5 py-1 font-mono text-[10px]">{c.barcode}</td>
+                    <td className="px-1.5 py-1 font-mono text-xs">{c.barcode}</td>
                     <td className="px-1.5 py-1">
-                      <select value={c.salesperson_number || 'ABC'} onChange={(e) => setItemSalesperson(c.barcode, e.target.value)} className={`px-1 py-0.5 rounded ${palette.input} text-[10px]`} data-testid={`pos-line-salesperson-${c.barcode}`}>
+                      <select value={c.salesperson_number || 'ABC'} onChange={(e) => setItemSalesperson(c.barcode, e.target.value)} className={`px-1 py-0.5 rounded ${palette.input} text-xs`} data-testid={`pos-line-salesperson-${c.barcode}`}>
                         <option value="ABC">ABC</option>
                         {employees.map((e) => { const v = e.employee_id || e.code || e.name; return <option key={e.id || v} value={v}>{(e.employee_id || e.code) ? `${e.employee_id || e.code} — ${e.name || ''}` : (e.name || '')}</option>; })}
                       </select>
@@ -577,26 +569,6 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
               </tbody>
             </table>
           </div>
-        </div>
-
-        {/* Action buttons — fill the full right column height. */}
-        <div className="col-span-12 lg:col-span-3 flex flex-col">
-          <div className="grid grid-cols-2 gap-2 flex-1 auto-rows-fr">
-            {actionRows.flat().map((b) => (
-              <button
-                key={b.label}
-                onClick={b.onClick}
-                disabled={busy && (b.label === 'CASH' || b.label === 'CARD' || b.label === 'CREDIT' || b.label === 'UPI')}
-                data-testid={b.testid}
-                className={`rounded-md ${b.accent ? 'bg-gradient-to-br from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white shadow-md' : palette.actionBtn} font-bold text-sm leading-tight whitespace-pre-line transition-transform active:scale-95 disabled:opacity-50 ${b.wide ? 'col-span-2' : ''}`}
-              >
-                {b.label}{b.key ? <div className="font-medium text-[10px] opacity-80 mt-1">{b.key}</div> : null}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
       {newCustomer && !viewRec && (phone.trim() || customer.name.trim()) && (
         <div className="flex items-center gap-2 px-3 py-1 bg-amber-100 text-amber-900 text-xs" data-testid="pos-new-customer">
           <span>"{newCustomer}" is not in your customer list.</span>
@@ -607,17 +579,16 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
         </div>
       )}
 
-      {/* ===== Footer: customer + totals ===== */}
-      <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
-        <div className="col-span-12 md:col-span-5 grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+          <div className="flex gap-3 items-stretch">
+            <div className="flex-1 min-w-0 flex flex-col justify-end"><div className="pos-fields">
           <div>
-            <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Customer Name</div>
+            <div className="pos-lbl">Customer Name</div>
             <input
               list="pos-customer-list"
               value={viewRec ? viewRec.customer_name || '' : customer.name}
               onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
               onBlur={checkNameExists}
-              className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
+              className={`pos-in ${palette.input}`}
               data-testid="pos-customer-name"
               placeholder="Name"
             />
@@ -628,48 +599,53 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
             </datalist>
           </div>
           <div>
-            <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Phone</div>
+            <div className="pos-lbl">Phone</div>
             <input
               value={viewRec ? viewRec.customer_phone || '' : phone}
               onChange={(e) => setPhone(e.target.value)}
               onBlur={lookupCustomer}
               placeholder="Mobile #"
-              className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
+              className={`pos-in ${palette.input}`}
               data-testid="pos-customer-phone"
             />
           </div>
           <button
             onClick={() => setShowAddCustomer(true)}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-md bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white text-sm font-semibold shadow whitespace-nowrap transition-transform active:scale-95"
+            className="pos-btn pos-blue px-4 whitespace-nowrap"
             data-testid="pos-add-customer-btn"
             title="Add new customer"
           >
             <UserPlus className="w-4 h-4" /> Add Customer
           </button>
-        </div>
-
-        <div className="col-span-12 md:col-span-3 flex flex-col items-center justify-center">
-          <div className={`text-[10px] uppercase tracking-wider ${palette.label}`}>QTY</div>
-          <div className={`text-2xl font-extrabold ${palette.total2}`} data-testid="pos-qty">{shown.qty}</div>
-          <div className={`mt-1 text-[10px] uppercase tracking-wider ${palette.label}`}>Last Bill Amount</div>
-          <div className={`text-2xl font-extrabold ${palette.total2}`} data-testid="pos-last-bill">₹{lastBill.amount.toFixed(2)} <span className="text-sm align-middle">({lastBill.count})</span></div>
-        </div>
-
-        <div className="col-span-12 md:col-span-4">
-          <div className={`p-2 rounded-md ${palette.tableBody}`}>
-            <FooterRow label="SUB TOTAL" value={`₹${shown.subtotal.toFixed(2)}`} palette={palette} testid="pos-subtotal" />
-            <div className={`grid grid-cols-3 gap-1 items-center py-0.5 border-t ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}>
-              <div className={`text-[11px] ${palette.label}`}>DISCOUNT (%)</div>
-              <input type="number" value={viewRec ? '' : billDiscountPct || ''} onChange={(e) => { setBillDiscountPct(parseFloat(e.target.value) || 0); setBillDiscountRs(0); }} className={`px-2 py-1 rounded ${palette.input} text-right text-sm`} placeholder="0.00" data-testid="pos-disc-pct" />
-              <input type="number" value={viewRec ? Number(viewRec.discount || 0) : billDiscountRs || ''} onChange={(e) => { setBillDiscountRs(parseFloat(e.target.value) || 0); setBillDiscountPct(0); }} className={`px-2 py-1 rounded ${palette.input} text-right text-sm`} placeholder="0.00" data-testid="pos-disc-rs" />
+        </div></div>
+            <div className="pos-summary">
+              <div className="pos-lbl">Qty <strong className={palette.total2} data-testid="pos-qty">{shown.qty}</strong></div>
+              <div className="pos-lbl">Last bill amount</div>
+              <strong className={palette.total2} data-testid="pos-last-bill">₹{lastBill.amount.toFixed(2)} <span className="text-sm">({lastBill.count})</span></strong>
             </div>
+          </div>
+        </div>
+
+        <div className="pos-side">
+          <div className="pos-hero">
+            <small>{shown.refundDue > 0 ? 'Bill amount' : 'Final bill amount'}</small>
+            <div data-testid="pos-running-total">₹{shown.final.toFixed(2)}</div>
+          </div>
+          <div className="pos-line"><span>Sub total</span><b data-testid="pos-subtotal">₹{shown.subtotal.toFixed(2)}</b></div>
+          <div className="pos-line">
+            <span>Discount % / ₹</span>
+            <div className="flex gap-2 w-3/5">
+              <input type="number" value={viewRec ? '' : billDiscountPct || ''} onChange={(e) => { setBillDiscountPct(parseFloat(e.target.value) || 0); setBillDiscountRs(0); }} className={`pos-in ${palette.input} text-right`} placeholder="0.00" data-testid="pos-disc-pct" />
+              <input type="number" value={viewRec ? Number(viewRec.discount || 0) : billDiscountRs || ''} onChange={(e) => { setBillDiscountRs(parseFloat(e.target.value) || 0); setBillDiscountPct(0); }} className={`pos-in ${palette.input} text-right`} placeholder="0.00" data-testid="pos-disc-rs" />
+            </div>
+          </div>
             {loyalty && !viewRec && (
               <div className={`mt-1 mb-1 px-2 py-1.5 rounded-md border ${isDarkMode ? 'border-amber-500/40 bg-amber-500/10' : 'border-amber-400 bg-amber-50'}`} data-testid="pos-loyalty-row">
                 <div className="flex items-center justify-between">
-                  <div className={`text-[11px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} title={`Available: ${loyalty.points} pts • Redeem value ₹${loyalty.redeem_value || 1}/pt`}>
+                  <div className={`text-[13px] font-bold uppercase tracking-wider ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} title={`Available: ${loyalty.points} pts • Redeem value ₹${loyalty.redeem_value || 1}/pt`}>
                     Redeem Points
                   </div>
-                  <div className={`text-[11px] font-mono ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} data-testid="pos-loyalty-balance">
+                  <div className={`text-[13px] font-mono ${isDarkMode ? 'text-amber-300' : 'text-amber-700'}`} data-testid="pos-loyalty-balance">
                     Available: <span className="font-bold">{Math.floor(loyalty.points || 0)} pts</span> (₹{Number((loyalty.points || 0) * (loyalty.redeem_value || 1)).toFixed(2)})
                   </div>
                 </div>
@@ -680,7 +656,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                       onClick={() => setRedeemInput('0')}
                       disabled={(loyalty.points || 0) <= 0}
                       data-testid="pos-redeem-zero-btn"
-                      className={`px-2 py-1 rounded text-[10px] font-bold ${redeemInput === '0' || redeemInput === '' ? 'bg-slate-600 text-white' : (isDarkMode ? 'bg-slate-700 text-slate-200 hover:bg-slate-600' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100')} disabled:opacity-40`}
+                      className={`px-2 py-1 rounded text-xs font-bold ${redeemInput === '0' || redeemInput === '' ? 'bg-slate-600 text-white' : (isDarkMode ? 'bg-slate-700 text-slate-200 hover:bg-slate-600' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100')} disabled:opacity-40`}
                       title="Don't redeem any points on this bill"
                     >ZERO</button>
                     <button
@@ -688,7 +664,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                       onClick={() => setRedeemInput(String(Math.floor(loyalty.points || 0)))}
                       disabled={(loyalty.points || 0) <= 0}
                       data-testid="pos-redeem-full-btn"
-                      className={`px-2 py-1 rounded text-[10px] font-bold ${parseInt(redeemInput || '0', 10) === Math.floor(loyalty.points || 0) && (loyalty.points || 0) > 0 ? 'bg-emerald-600 text-white' : (isDarkMode ? 'bg-emerald-700/60 text-emerald-200 hover:bg-emerald-600' : 'bg-emerald-500 text-white hover:bg-emerald-600')} disabled:opacity-40`}
+                      className={`px-2 py-1 rounded text-xs font-bold ${parseInt(redeemInput || '0', 10) === Math.floor(loyalty.points || 0) && (loyalty.points || 0) > 0 ? 'bg-emerald-600 text-white' : (isDarkMode ? 'bg-emerald-700/60 text-emerald-200 hover:bg-emerald-600' : 'bg-emerald-500 text-white hover:bg-emerald-600')} disabled:opacity-40`}
                       title={`Redeem the full balance of ${Math.floor(loyalty.points || 0)} pts`}
                     >FULL</button>
                   </div>
@@ -708,14 +684,14 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                   </div>
                 </div>
                 {(loyalty.points || 0) <= 0 && (
-                  <div className={`text-[10px] mt-1 ${isDarkMode ? 'text-amber-300/80' : 'text-amber-700/80'}`}>
+                  <div className={`text-xs mt-1 ${isDarkMode ? 'text-amber-300/80' : 'text-amber-700/80'}`}>
                     No points to redeem — this customer&apos;s balance is 0.
                   </div>
                 )}
               </div>
             )}
-            <FooterRow label="TAXABLE AMT" value={`₹${shown.taxable.toFixed(2)}`} palette={palette} testid="pos-taxable" />
-            <FooterRow label="GST AMT" value={`₹${shown.gst.toFixed(2)}`} palette={palette} testid="pos-gst" />
+          <div className="pos-line"><span>Taxable amt</span><b data-testid="pos-taxable">₹{shown.taxable.toFixed(2)}</b></div>
+          <div className="pos-line"><span>GST amt</span><b data-testid="pos-gst">₹{shown.gst.toFixed(2)}</b></div>
             {shown.credit > 0 && (
               <div className={`grid grid-cols-3 items-center py-1 border-t border-current/10`} data-testid="pos-adjust-row">
                 <div className={`text-[11px] col-span-1 ${palette.label} flex items-center gap-1`}>
@@ -733,16 +709,25 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
                 </div>
               </div>
             )}
-            {shown.refundDue > 0 ? (
-              <div className={`grid grid-cols-3 items-center py-1.5 border-t-2 ${isDarkMode ? 'border-rose-500/60' : 'border-rose-500/70'}`} data-testid="pos-refund-row">
-                <div className={`text-[11px] col-span-1 font-bold text-rose-500 uppercase tracking-wider`}>Refund Due</div>
-                <div className={`col-span-2 px-2 py-1 rounded text-right text-lg font-extrabold text-rose-500`} data-testid="pos-refund-amount">
-                  ₹{shown.refundDue.toFixed(2)}
-                </div>
-              </div>
-            ) : (
-              <FooterRow label="FINAL BILL AMT" value={`₹${shown.final.toFixed(2)}`} palette={palette} bold testid="pos-final" />
+            {shown.refundDue > 0 && (
+              <div className="pos-line text-rose-600" data-testid="pos-refund-row"><b>REFUND DUE</b><b data-testid="pos-refund-amount">₹{shown.refundDue.toFixed(2)}</b></div>
             )}
+          <div className="pos-pay">
+            {actionRows.flat().map((b) => {
+              const label = b.label.replace('\n', ' ');
+              const look = b.accent ? 'pos-green' : ['CASH', 'UPI'].includes(label) ? 'pos-blue' : 'pos-soft';
+              return (
+                <button
+                  key={b.label}
+                  onClick={b.onClick}
+                  disabled={busy && ['CASH', 'CARD', 'CREDIT', 'UPI'].includes(label)}
+                  data-testid={b.testid}
+                  className={`pos-btn ${look} ${label === 'GIFT VOUCHERS' ? 'col-span-2' : ''}`}
+                >
+                  {label}{b.key ? <kbd>{b.key}</kbd> : null}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

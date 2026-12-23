@@ -521,7 +521,35 @@ def _build_barcode(source_digit: str, disc_str: str, fit_d: str, colour_d: str, 
     return f"{source_digit}{fit_d}{colour_d}{item_d2}{size_str}"
 
 
-async def _generate_barcodes_for_item(ref_item: dict, source_digit: str, used=None):
+def _lot_key(item: dict, size_label) -> tuple:
+    """What must match for two lots to share a sticker code."""
+    text = tuple(str(v or '').strip().lower() for v in (
+        item.get('item') or item.get('name'), item.get('brand'), item.get('fit'), item.get('colour'), size_label))
+    return text + (float(item.get('selling_price') or 0), float(item.get('selling_discount') or 0))
+
+
+async def _codes_in_use() -> dict:
+    """{barcode: lot key} for every sticker already issued."""
+    used = {}
+    for collection, field in (("purchases", "ref_items"), ("co_purchases", "items")):
+        for p in await db.find_all(collection):
+            for it in p.get(field, []) or []:
+                for bc in it.get('barcodes', []) or []:
+                    used.setdefault(bc.get('code'), _lot_key(it, bc.get('size')))
+    return used
+
+
+def _unique_code(base: str, key: tuple, used: dict) -> str:
+    """The 7-digit code; a different lot (MRP, discount, brand...) gets a
+    2-digit suffix. 9 digits, so it is never mistaken for an old 8-digit code."""
+    code, n = base, 0
+    while used.setdefault(code, key) != key:
+        n += 1
+        code = f"{base}{n:02d}"
+    return code
+
+
+async def _generate_barcodes_for_item(ref_item: dict, source_digit: str, used: dict):
     """Generate one barcode entry per piece. All pieces of the same SKU
     (source+disc+fit+colour+item+size-rank) share the same 7-digit barcode.
     The per-piece `status` field tracks individual life-cycle (in_stock /
@@ -545,28 +573,32 @@ async def _generate_barcodes_for_item(ref_item: dict, source_digit: str, used=No
             q = int(sizes.get(size_label) or 0)
             if q <= 0:
                 continue
-            code = _build_barcode(source_digit, disc_str, fit_d, colour_d, item_d2, rank_code)
+            base = _build_barcode(source_digit, disc_str, fit_d, colour_d, item_d2, rank_code)
+            code = _unique_code(base, _lot_key(ref_item, size_label), used)
             for _ in range(q):
                 out.append({"code": code, "size": str(size_label), "status": "in_stock"})
     else:
         total = int(ref_item.get('qty') or 0)
-        code = _build_barcode(source_digit, disc_str, fit_d, colour_d, item_d2, "01")
+        base = _build_barcode(source_digit, disc_str, fit_d, colour_d, item_d2, "01")
+        code = _unique_code(base, _lot_key(ref_item, ""), used)
         for _ in range(total):
             out.append({"code": code, "size": "", "status": "in_stock"})
     return out
 
 
 async def _ensure_barcodes_purchase(purchase: dict) -> dict:
+    used = await _codes_in_use()
     for ri in purchase.get('ref_items', []) or []:
         if not (ri.get('barcodes') or []):
-            ri['barcodes'] = await _generate_barcodes_for_item(ri, source_digit="1")
+            ri['barcodes'] = await _generate_barcodes_for_item(ri, "1", used)
     return purchase
 
 
 async def _ensure_barcodes_co(purchase: dict) -> dict:
+    used = await _codes_in_use()
     for it in purchase.get('items', []) or []:
         if not (it.get('barcodes') or []):
-            it['barcodes'] = await _generate_barcodes_for_item(it, source_digit="2")
+            it['barcodes'] = await _generate_barcodes_for_item(it, "2", used)
     return purchase
 
 

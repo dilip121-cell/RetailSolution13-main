@@ -20,6 +20,7 @@ import { Trash2, Save, ArrowRightCircle } from 'lucide-react';
 import { API } from '../../App';
 import { fmt, printReturnReceipt } from './shared';
 import RecordNav from './RecordNav';
+import './pos-theme.css';
 import NotEnoughBalanceDialog from '../../components/NotEnoughBalanceDialog';
 
 const REASONS = [
@@ -246,17 +247,30 @@ const SaleReturnTab = ({ isDarkMode, onExchange }) => {
   const shownTotal = viewRec ? Number(viewRec.sell_price || 0) : totalRefund;
 
   return (
-    <div className={`rounded-lg border ${palette.frame} ${palette.shell} overflow-hidden flex flex-col`} style={{ flex: '1 1 0', minHeight: 0 }} data-testid="sale-return-screen">
+    <div className={`pos-f ${isDarkMode ? palette.shell : 'pos-light'}`} data-testid="sale-return-screen">
       <RecordNav type="return" isDarkMode={isDarkMode} onView={showRecord} />
       <fieldset disabled={!!viewRec} className="contents">
-      {/* ===== Top strip — matches SaleTab structure ===== */}
-      <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
-        <div className="col-span-12 md:col-span-2">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Return Date</div>
-          <input value={(viewRec ? new Date(viewRec.created_at || viewRec.date) : today).toLocaleDateString('en-GB')} readOnly className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`} data-testid="sret-date" />
+      <div className="pos-main">
+        <div className="pos-left">
+          <div className="pos-fields">
+            <div>
+          <div className="pos-lbl">Return Date</div>
+          <input value={(viewRec ? new Date(viewRec.created_at || viewRec.date) : today).toLocaleDateString('en-GB')} readOnly className={`pos-in ${palette.input}`} data-testid="sret-date" />
         </div>
-        <div className="col-span-12 md:col-span-4">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Barcode</div>
+            <div>
+          <div className="pos-lbl">Reason</div>
+          <select
+            value={viewRec ? viewRec.reason : reason}
+            onChange={(e) => setReason(e.target.value)}
+            data-testid="sale-return-reason"
+            className={`pos-in ${palette.input}`}
+          >
+            {REASONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
+          </select>
+        </div>
+          </div>
+          <div>
+          <div className="pos-lbl">Barcode</div>
           <input
             ref={scanRef}
             value={barcode}
@@ -265,30 +279,11 @@ const SaleReturnTab = ({ isDarkMode, onExchange }) => {
             disabled={busy}
             placeholder="Scan or type, then Enter"
             data-testid="sale-return-barcode-input"
-            className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} font-mono text-base`}
+            className={`pos-in pos-scan ${palette.input}`}
           />
         </div>
-        <div className="col-span-12 md:col-span-3">
-          <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Reason</div>
-          <select
-            value={viewRec ? viewRec.reason : reason}
-            onChange={(e) => setReason(e.target.value)}
-            data-testid="sale-return-reason"
-            className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
-          >
-            {REASONS.map(r => <option key={r.value} value={r.value}>{r.label}</option>)}
-          </select>
-        </div>
-        <div className="col-span-12 md:col-span-3 flex items-end">
-          <div className={`w-full px-3 py-2 rounded-md ${palette.total} font-bold text-2xl text-right tracking-wider`} data-testid="sale-return-total">
-            -₹{shownTotal.toFixed(2)}
-          </div>
-        </div>
-      </div>
-
-      {/* ===== Big cart table ===== */}
-      <div className="flex-1 min-h-0 overflow-auto rounded-md">
-        <table className={`w-full text-xs ${rows.length === 0 ? palette.emptyArea : ''}`}>
+          <div className="pos-table">
+        <table className={`${rows.length === 0 ? palette.emptyArea : ''}`}>
           <thead className="sticky top-0 z-10">
             <tr className={`${palette.th}`}>
               <th className="px-1.5 py-1.5 text-left">SR.NO</th>
@@ -310,9 +305,9 @@ const SaleReturnTab = ({ isDarkMode, onExchange }) => {
                 <td className="px-1.5 py-1 font-semibold">{p.item}</td>
                 <td className="px-1.5 py-1">{p.brand || '-'}</td>
                 <td className="px-1.5 py-1">{p.size || '-'}</td>
-                <td className="px-1.5 py-1 font-mono text-[10px]">{p.bill_no}</td>
-                <td className="px-1.5 py-1 text-right font-semibold text-emerald-500">{fmt(p.amount)}</td>
-                <td className="px-1.5 py-1 font-mono text-[10px]">{p.code}</td>
+                <td className="px-1.5 py-1 font-mono text-sm">{p.bill_no}</td>
+                <td className="px-1.5 py-1 text-right font-semibold text-emerald-700">{fmt(p.amount)}</td>
+                <td className="px-1.5 py-1 font-mono text-sm">{p.code}</td>
                 <td className="px-1.5 py-1 text-right">
                   <button
                     onClick={() => removePending(p.code)}
@@ -326,61 +321,57 @@ const SaleReturnTab = ({ isDarkMode, onExchange }) => {
           </tbody>
         </table>
       </div>
-
-      {/* ===== Footer — customer + totals + actions ===== */}
-      <div className={`grid grid-cols-12 gap-2 p-2 ${palette.strip}`}>
-        <div className="col-span-12 md:col-span-5 grid grid-cols-2 gap-2">
+          <div className="pos-fields">
           <div>
-            <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Customer Name</div>
+            <div className="pos-lbl">Customer Name</div>
             <input
               value={viewRec ? viewRec.customer_name || '' : returnCustomer.name}
               onChange={(e) => setReturnCustomer({ ...returnCustomer, name: e.target.value })}
-              className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
+              className={`pos-in ${palette.input}`}
               placeholder="Auto-filled from bill"
               data-testid="sret-customer-name"
             />
           </div>
           <div>
-            <div className={`text-[11px] uppercase tracking-wider ${palette.label}`}>Phone</div>
+            <div className="pos-lbl">Phone</div>
             <input
               value={viewRec ? viewRec.customer_phone || '' : returnCustomer.phone}
               onChange={(e) => setReturnCustomer({ ...returnCustomer, phone: e.target.value })}
-              className={`mt-0.5 w-full px-3 py-2 rounded-md ${palette.input} text-base`}
+              className={`pos-in ${palette.input}`}
               placeholder="Mobile #"
               data-testid="sret-customer-phone"
             />
           </div>
         </div>
-
-        <div className="col-span-12 md:col-span-3 flex flex-col items-center justify-center">
-          <div className={`text-[10px] uppercase tracking-wider ${palette.label}`}>QTY</div>
-          <div className={`text-xl font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>{rows.length}</div>
-          <div className={`mt-1 text-[10px] uppercase tracking-wider ${palette.label}`}>Refund Amount</div>
-          <div className="text-2xl font-extrabold text-rose-500" data-testid="sret-summary-refund">-₹{shownTotal.toFixed(2)}</div>
         </div>
-
-        <div className="col-span-12 md:col-span-2 grid grid-cols-1 gap-1.5">
-          <button
-            onClick={() => requestSave('Cash')}
-            disabled={busy || rows.length === 0}
-            data-testid="sale-return-save-btn"
-            className="h-full px-3 py-2 rounded-md bg-gradient-to-br from-emerald-600 to-emerald-700 hover:from-emerald-500 hover:to-emerald-600 text-white font-semibold disabled:opacity-50 flex items-center justify-center gap-1 text-sm shadow"
-          >
-            <Save className="w-4 h-4" /> {busy ? '...' : 'SAVE'}
-            <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-white/25 font-bold">F2</span>
-          </button>
-        </div>
-        <div className="col-span-12 md:col-span-2 grid grid-cols-1 gap-1.5">
-          <button
+        <div className="pos-side">
+          <div className="pos-hero">
+            <small>Refund amount</small>
+            <div data-testid="sale-return-total">-₹{shownTotal.toFixed(2)}</div>
+          </div>
+          <div className="pos-line"><span>Qty</span><b>{rows.length}</b></div>
+          <div className="pos-line"><span>Refund</span><b className="text-rose-600" data-testid="sret-summary-refund">-₹{shownTotal.toFixed(2)}</b></div>
+          <div className="pos-pay">
+            <button
             onClick={handleAdjust}
             disabled={busy || rows.length === 0}
             data-testid="sale-return-adjust-btn"
-            className="h-full px-3 py-2 rounded-md bg-gradient-to-br from-blue-600 to-indigo-700 hover:from-blue-500 hover:to-indigo-600 text-white font-semibold disabled:opacity-50 flex items-center justify-center gap-1 text-sm shadow"
+            className="pos-btn pos-blue"
             title="Carry refund as credit into the New Bill tab"
           >
             <ArrowRightCircle className="w-4 h-4" /> {busy ? '...' : 'EXCHANGE'}
-            <span className="ml-1 text-[10px] px-1.5 py-0.5 rounded bg-white/25 font-bold">F1</span>
+            <span className="text-xs px-1.5 py-0.5 rounded bg-white/25 font-bold">F1</span>
           </button>
+            <button
+            onClick={() => requestSave('Cash')}
+            disabled={busy || rows.length === 0}
+            data-testid="sale-return-save-btn"
+            className="pos-btn pos-green"
+          >
+            <Save className="w-4 h-4" /> {busy ? '...' : 'SAVE'}
+            <span className="text-xs px-1.5 py-0.5 rounded bg-white/25 font-bold">F2</span>
+          </button>
+          </div>
         </div>
       </div>
       </fieldset>

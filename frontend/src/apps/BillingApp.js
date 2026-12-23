@@ -119,7 +119,7 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
         onClick={() => setMenuOpen(o => !o)}
         data-testid="billing-tabs-menu-btn"
         title={tabsVisible ? 'Hide tab strip' : 'Show tab strip'}
-        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white"
+        className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white"
       >
         <ActiveIcon className="w-4 h-4" />
         <span className="text-xs font-semibold">{activeTabMeta.label}</span>
