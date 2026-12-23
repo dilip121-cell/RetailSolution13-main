@@ -50,6 +50,7 @@ const GlobalSearch = ({ open, onClose, onJump, isDarkMode, apiBase }) => {
           axios.get(`${apiBase}/sales`).catch(() => ({ data: [] })),
         ]);
         setData({
+          coSuppliers: (await axios.get(`${apiBase}/co-suppliers`).catch(() => ({ data: [] }))).data,
           suppliers: s.data || [], purchases: p.data || [], coPurchases: cp.data || [],
           items: it.data || [], customers: cu.data || [], employees: em.data || [],
           sales: sa.data || [],
@@ -110,6 +111,10 @@ const GlobalSearch = ({ open, onClose, onJump, isDarkMode, apiBase }) => {
       pushBcs(data.coPurchases, 'items', true);
     }
     if (category === 'all' || category === 'supplier') {
+      (data.coSuppliers || []).forEach((s) => {
+        if (hit(s.name) || hit(s.contact) || hit(s.gst))
+          add('supplier', s.name, `CO · ${s.contact || '-'}`, { app: 'co-purchase', tab: 'master', id: s.id });
+      });
       data.suppliers.forEach((s) => {
         if (hit(s.name) || hit(s.contact) || hit(s.gst))
           add('supplier', s.name, `${s.contact || '-'}${s.gst ? ' · GST: ' + s.gst : ''}`,

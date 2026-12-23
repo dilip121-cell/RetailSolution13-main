@@ -197,3 +197,10 @@ table {
 
 /* The main panel of each app stretches to the bottom of the screen. */
 .app-fill > :last-child { flex: 1 0 auto; }
+
+/* Add Item window: large and easy to read */
+.wizard-big label { font-size: 17px !important; font-weight: 600; }
+.wizard-big input, .wizard-big select { font-size: 20px !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+.wizard-big button { font-size: 17px !important; }
+.wizard-big h2 { font-size: 26px !important; }
+.wizard-big p, .wizard-big span { font-size: 17px !important; }

@@ -56,8 +56,35 @@ const escapeHtml = (s) => String(s == null ? '' : s)
 
 const _settings = () => getSettings();
 
-const buildReceiptHtml = (sale, { returnMode = false, perPage = 5 } = {}) => {
-  const s = _settings();
+// Every printed word the shopkeeper can change: key: [name in Settings, default].
+const BILL_TEXT = {
+  salute_extra: ['Line under address', ''],
+  sr: ['Column: serial', 'SR'],
+  particulars: ['Column: item', 'PARTICULARS'],
+  qty: ['Column: quantity', 'QTY'],
+  sp: ['Column: salesperson', 'SP'],
+  rate: ['Column: rate', 'RATE'],
+  amount: ['Column: amount', 'AMOUNT'],
+  billNo: ['Bill number', 'BILL NO'],
+  date: ['Date', 'DATE'],
+  mrpTotal: ['MRP total', 'MRP TOTAL'],
+  discount: ['Discount', 'DISCOUNT'],
+  extDis: ['Extra discount', 'EXT. DIS'],
+  totDis: ['Total discount', 'TOT. DIS'],
+  gTotal: ['Grand total', 'G.TOTAL'],
+  cashPaid: ['Cash paid', 'Cash Paid'],
+  composit: ['Terms line 1', 'COMPOSIT TAX PAYER'],
+  goods: ['Terms line 2', 'GOODS ONCE SOLD WILL NOT BE TAKEN BACK.'],
+  exchange: ['Terms line 3', 'NO EXCHANGE WITHOUT BARCODE LABELS & BILL.'],
+  exchangeTime: ['Exchange time label', 'EXCHANGE TIME'],
+  cashier: ['Cashier label', 'CASHIER'],
+  gstin: ['GSTIN label', 'GSTIN'],
+};
+
+const buildReceiptHtml = (sale, { returnMode = false, perPage = 5, settings } = {}) => {
+  const s = settings || _settings();
+  const tx = (k) => escapeHtml(s.bill?.text?.[k] ?? BILL_TEXT[k][1]);
+  const fontName = String(s.bill?.fontFamily || 'Arial Narrow').replace(/[^\w ]/g, '');
   const sign = returnMode ? -1 : 1;
   const title = returnMode ? 'SALE RETURN BILL' : (s.bill?.title || 'BILL OF SUPPLY');
   const fmtN = (n) => Number(n || 0).toFixed(2);
@@ -209,7 +236,7 @@ const buildReceiptHtml = (sale, { returnMode = false, perPage = 5 } = {}) => {
 <html><head><title>&nbsp;</title>
 <style>
   *{box-sizing:border-box}
-  html,body{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;color:#000;margin:0;padding:0;}
+  html,body{font-family:'${fontName}',Arial,sans-serif;color:#000;margin:0;padding:0;}
   body{${getSlipPositionCSS(s, dimsResolved).bodyCss}}
   .sheet{width:${paperWidth};${paperHeight !== 'auto' ? `min-height:${paperHeight};` : ''}${getSlipPositionCSS(s, dimsResolved).sheetMarginCss}display:inline-flex;flex-direction:column;vertical-align:top;text-align:left;}
   .head{text-align:center;border:${bw}px solid #000;border-bottom:none;padding:${padHead}px ${padHead+1}px ${padHead}px;}
@@ -263,6 +290,7 @@ const buildReceiptHtml = (sale, { returnMode = false, perPage = 5 } = {}) => {
   .foot .bcwrap svg{max-width:100%;height:auto;}
   .foot .cashier{display:flex;justify-content:space-between;width:100%;font-size:${fs.cashier}pt;font-weight:700;letter-spacing:0.5px;}
   .foot .gstin{width:100%;text-align:right;font-weight:800;font-size:${fs.gstin}pt;letter-spacing:0.5px;}
+  ${s.bill?.boldAll ? 'body *{font-weight:800 !important;}' : ''}
   @media print {
     @page {size:A4;margin:0;}
     html,body{padding:0;margin:0;}
@@ -318,15 +346,15 @@ ${(() => {
     // SUB TOT / MRP TOT / TOT DIS across every page (not just the last chunk).
     const totalsHtml = isFinal
       ? `<div class="nums">
-           <div class="row"><span>MRP TOTAL:</span><b>${fmtN(Math.abs(cumSubTot))}</b></div>
-           <div class="row"><span>DISCOUNT:</span><b>${fmtN(presetDis)}</b></div>
-           <div class="row"><span>EXT. DIS:</span><b>${fmtN(allDis - presetDis)}</b></div>
-           <div class="row"><span>TOT. DIS:</span><b>${fmtN(allDis)}</b></div>
-           <div class="row grand"><span>G.TOTAL:</span><b>${fmtN(gTotal)}</b></div>
+           <div class="row"><span>${tx('mrpTotal')}:</span><b>${fmtN(Math.abs(cumSubTot))}</b></div>
+           <div class="row"><span>${tx('discount')}:</span><b>${fmtN(presetDis)}</b></div>
+           <div class="row"><span>${tx('extDis')}:</span><b>${fmtN(allDis - presetDis)}</b></div>
+           <div class="row"><span>${tx('totDis')}:</span><b>${fmtN(allDis)}</b></div>
+           <div class="row grand"><span>${tx('gTotal')}:</span><b>${fmtN(gTotal)}</b></div>
          </div>`
       : `<div class="nums">
-           <div class="row"><span>MRP TOTAL:</span><b>${fmtN(Math.abs(chunkSubTot))}</b></div>
-           <div class="row"><span>TOT. DIS:</span><b>${fmtN(Math.abs(chunkDisc))}</b></div>
+           <div class="row"><span>${tx('mrpTotal')}:</span><b>${fmtN(Math.abs(chunkSubTot))}</b></div>
+           <div class="row"><span>${tx('totDis')}:</span><b>${fmtN(Math.abs(chunkDisc))}</b></div>
            <div class="row"><span>AMOUNT:</span><b>${fmtN(Math.abs(chunkAmount))}</b></div>
            <div class="row" style="opacity:0.7;font-style:italic;"><span>CARRIED →</span><b>${fmtN(Math.abs(cumAmount))}</b></div>
          </div>`;
@@ -335,7 +363,7 @@ ${(() => {
     // but on intermediate pages "Cash Paid" reads "PG ${n}/${N}" instead
     // so the cashier knows the slip is incomplete.
     const cashLeft = isFinal
-      ? `${returnMode ? 'Cash Refund:' : 'Cash Paid:'} &nbsp; <b>${fmtN(gTotal)}</b>${(!returnMode && redeemRupees > 0) ? `<div style="margin-top:2px;font-weight:800;">RED PTS: <b>-${fmtN(redeemRupees)}</b></div><div style="margin-top:2px;font-weight:900;border-top:1px solid #000;padding-top:2px;">F.TOTAL: <b>${fmtN(Math.max(0, gTotal - redeemRupees))}</b></div>` : ''}${(!returnMode && cashRefund > 0) ? `<div style="margin-top:4px;font-weight:800;">CASH REFUND: <b>${fmtN(cashRefund)}</b></div>` : ''}`
+      ? `${returnMode ? 'Cash Refund:' : `${tx('cashPaid')}:`} &nbsp; <b>${fmtN(gTotal)}</b>${(!returnMode && redeemRupees > 0) ? `<div style="margin-top:2px;font-weight:800;">RED PTS: <b>-${fmtN(redeemRupees)}</b></div><div style="margin-top:2px;font-weight:900;border-top:1px solid #000;padding-top:2px;">F.TOTAL: <b>${fmtN(Math.max(0, gTotal - redeemRupees))}</b></div>` : ''}${(!returnMode && cashRefund > 0) ? `<div style="margin-top:4px;font-weight:800;">CASH REFUND: <b>${fmtN(cashRefund)}</b></div>` : ''}`
       : `<div style="font-weight:800;letter-spacing:0.5px;">CONTINUED →</div><div style="font-size:${Math.max(fs.pay - 1.5, 6)}pt;margin-top:2px;">PAGE ${pageIdx + 1} OF ${pageChunks.length}</div>`;
 
     return `
@@ -344,6 +372,7 @@ ${(() => {
     ${showSalutation ? `<div class="salute">${escapeHtml(s.branding?.salutation || '|| SHREE ||')}</div>` : ''}
     <div class="firm">${escapeHtml(s.branding?.firmName || 'M. J. COLLECTION')}</div>
     ${showAddressLine && s.branding?.addressLine ? `<div class="addr">${escapeHtml(s.branding.addressLine)}${s.branding?.phone ? ` · TEL : ${escapeHtml(s.branding.phone)}` : ''}</div>` : ''}
+    ${tx('salute_extra') ? `<div class="addr">${tx('salute_extra')}</div>` : ''}
   </div>
   <div class="meta">
     <div class="left">
@@ -352,20 +381,20 @@ ${(() => {
       ${showCustomerOnBill && custPhone ? `<div class="cust-ph">${escapeHtml(custPhone)}</div>` : ''}
     </div>
     <div class="right">
-      <div><b>BILL NO :</b> ${escapeHtml(billNo)}</div>
-      <div><b>DATE :</b> ${billDate}</div>
+      <div><b>${tx('billNo')} :</b> ${escapeHtml(billNo)}</div>
+      <div><b>${tx('date')} :</b> ${billDate}</div>
     </div>
   </div>
   <table class="items">
     <colgroup><col class="c-sr"><col><col class="c-qty">${s.bill?.showSPColumn ? '<col class="c-sp">' : ''}<col class="c-rate"><col class="c-amt"></colgroup>
     <thead>
       <tr>
-        <th>SR</th>
-        <th>PARTICULARS</th>
-        <th>QTY</th>
-        ${s.bill?.showSPColumn ? '<th>SP</th>' : ''}
-        <th>RATE</th>
-        <th>AMOUNT</th>
+        <th>${tx('sr')}</th>
+        <th>${tx('particulars')}</th>
+        <th>${tx('qty')}</th>
+        ${s.bill?.showSPColumn ? `<th>${tx('sp')}</th>` : ''}
+        <th>${tx('rate')}</th>
+        <th>${tx('amount')}</th>
       </tr>
     </thead>
     <tbody>${rowsHtml}</tbody>
@@ -382,16 +411,16 @@ ${(() => {
   ${isFinal ? `
   <div class="foot">
     <div class="terms">
-      ${s.bill?.showCompositTaxPayer ? '<div>COMPOSIT TAX PAYER</div>' : ''}
-      ${s.bill?.showGoodsNotTaken ? '<div>GOODS ONCE SOLD WILL NOT BE TAKEN BACK.</div>' : ''}
-      ${s.bill?.showExchangeNote ? '<div>NO EXCHANGE WITHOUT BARCODE LABELS &amp; BILL.</div>' : ''}
-      ${s.bill?.exchangeWindow ? `<div>EXCHANGE TIME ${escapeHtml(s.bill.exchangeWindow)}</div>` : ''}
-      ${s.bill?.footerNote ? `<div>${escapeHtml(s.bill.footerNote)}</div>` : ''}
+      ${s.bill?.showCompositTaxPayer ? `<div>${tx('composit')}</div>` : ''}
+      ${s.bill?.showGoodsNotTaken ? `<div>${tx('goods')}</div>` : ''}
+      ${s.bill?.showExchangeNote ? `<div>${tx('exchange')}</div>` : ''}
+      ${s.bill?.exchangeWindow ? `<div>${tx('exchangeTime')} ${escapeHtml(s.bill.exchangeWindow)}</div>` : ''}
+      ${String(s.bill?.footerNote || '').split('\n').filter(Boolean).map((l) => `<div>${escapeHtml(l)}</div>`).join('')}
     </div>
     <div class="bcwrap">
       <svg id="bn-barcode"></svg>
-      <div class="cashier"><span>${escapeHtml(s.branding?.cashierCode || '')}</span><span>CASHIER</span></div>
-      ${showGSTIN && s.branding?.gstin ? `<div class="gstin">GSTIN: ${escapeHtml(s.branding.gstin)}</div>` : ''}
+      <div class="cashier"><span>${escapeHtml(s.branding?.cashierCode || '')}</span><span>${tx('cashier')}</span></div>
+      ${showGSTIN && s.branding?.gstin ? `<div class="gstin">${tx('gstin')}: ${escapeHtml(s.branding.gstin)}</div>` : ''}
     </div>
   </div>` : ''}
 </div>`;
@@ -432,7 +461,7 @@ const drawBillBarcode = (doc, sale) => {
 // A slip must never grow past the paper: lay it out off-screen and lower the
 // items per page until every sheet fits, so extra items move to a new page.
 const itemsPerPageFor = (sale, opts) => {
-  const { slipH } = getPaperDims(_settings());
+  const { slipH } = getPaperDims(opts.settings || _settings());
   if (!slipH) return 5; // roll paper has no fixed height
   const frame = document.createElement('iframe');
   frame.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;height:1200px;visibility:hidden';
@@ -541,7 +570,7 @@ const buildExchangeHtml = (data) => {
 <html><head><title>&nbsp;</title>
 <style>
   *{box-sizing:border-box}
-  html,body{font-family:'Arial Narrow',Arial,Helvetica,sans-serif;color:#000;margin:0;padding:0;}
+  html,body{font-family:'${fontName}',Arial,sans-serif;color:#000;margin:0;padding:0;}
   body{text-align:center;}
   .sheet{width:106mm;min-height:146mm;margin:0 auto;display:inline-flex;flex-direction:column;vertical-align:top;text-align:left;}
   .head{text-align:center;border:1.5px solid #000;padding:4px 4px;}
@@ -567,6 +596,7 @@ const buildExchangeHtml = (data) => {
   .totrow div:last-child{border-right:none;}
   .balance{font-size:12pt;font-weight:900;text-align:center;padding:5px;border:2px solid #000;border-top:none;}
   .balance .lbl{font-size:9pt;letter-spacing:1px;}
+  ${s.bill?.boldAll ? 'body *{font-weight:800 !important;}' : ''}
   @media print {@page {size:A4;margin:0;} html,body{margin:0;padding:0;} body{text-align:center;} .sheet{margin:0 auto;page-break-inside:avoid;}}
 </style>
 </head><body>
@@ -627,7 +657,7 @@ const Modal = ({ children, onClose, title, isDarkMode }) => (
 );
 
 
-export { cardBg, inputBg, textMain, textSub, fmt, FooterRow, Stat, printReceipt, printReturnReceipt, printExchangeSlip, Field, Modal };
+export { buildReceiptHtml, BILL_TEXT, cardBg, inputBg, textMain, textSub, fmt, FooterRow, Stat, printReceipt, printReturnReceipt, printExchangeSlip, Field, Modal };
 // POS_GST_RATE is now read live from Settings → System (default 1%). The
 // constant export is kept for any code that still imports it as a value,
 // while `getPosGstRate()` is the live getter the SaleTab uses on every

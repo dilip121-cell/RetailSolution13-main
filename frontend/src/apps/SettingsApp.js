@@ -3,7 +3,7 @@
 // barcode sticker appearance, and the screen resolution / default theme.
 // All values are stored in localStorage via utils/settings.js and consumed
 // live by the rest of the app (printReceipt, BarcodeViewer, ResolutionPicker).
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import axios from 'axios';
 import { saveAs } from 'file-saver';
 import { toast } from 'sonner';
@@ -14,13 +14,15 @@ import {
 import { AppWrapper, API, confirmAction } from '../App';
 import { getSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from '../utils/settings';
 import { RESOLUTIONS, applyResolution } from '../components/ResolutionPicker';
-import BillPreview from '../components/BillPreview';
+import BillCustomize from '../components/BillCustomize';
+import WASettingsModal from '../components/WASettingsModal';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
 
 const TABS = [
   { id: 'branding', label: 'Branding', icon: Building2 },
   { id: 'bill',     label: 'Bill Design', icon: Receipt },
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'wamsg',    label: 'WhatsApp Messages & Loyalty', icon: MessageCircle },
   { id: 'barcode',  label: 'Barcode Sticker', icon: Tag },
   { id: 'system',   label: 'System', icon: Monitor },
 ];
@@ -144,7 +146,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
   };
 
   // Tiny field helpers ---------------------------------------------------
-  const Text = ({ section, k, label: lbl, ph, type = 'text' }) => (
+  const renderText = ({ section, k, label: lbl, ph, type = 'text' }) => (
     <div>
       <label className={`text-xs font-medium ${label}`}>{lbl}</label>
       <input
@@ -158,7 +160,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
     </div>
   );
 
-  const Bool = ({ section, k, label: lbl }) => (
+  const renderBool = ({ section, k, label: lbl }) => (
     <label className={`flex items-center gap-2 p-2 rounded border cursor-pointer ${subPanel}`}>
       <input
         type="checkbox"
@@ -170,6 +172,16 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
       <span className={`text-sm ${textMain}`}>{lbl}</span>
     </label>
   );
+
+  // Keep the same component between renders, or a box loses focus after
+  // every letter typed.
+  const fields = useRef({});
+  fields.current.renderText = renderText;
+  fields.current.renderBool = renderBool;
+  const [{ Text, Bool }] = useState(() => ({
+    Text: (props) => fields.current.renderText(props),
+    Bool: (props) => fields.current.renderBool(props),
+  }));
 
   return (
     <AppWrapper appId="settings" onBack={onBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
@@ -528,12 +540,17 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                   <span>Live Preview</span>
                   <span className={`text-[10px] ${textSub}`}>{(draft.bill?.paperWidth || '106x146').toUpperCase()}</span>
                 </div>
-                <div className={`p-3 rounded-lg border ${subPanel}`} data-testid="settings-bill-preview">
-                  <BillPreview settings={draft} scale={1.4} />
-                </div>
               </div>
             </div>
           )}
+
+          {active === 'bill' && (
+            <div className="mt-4">
+              <BillCustomize draft={draft} onChange={(section, value) => { setDraft((prev) => ({ ...prev, [section]: value })); setDirty(true); }} />
+            </div>
+          )}
+
+          {active === 'wamsg' && <WASettingsModal inline open isDarkMode={isDarkMode} />}
 
           {/* --- WHATSAPP --- */}
           {active === 'whatsapp' && (

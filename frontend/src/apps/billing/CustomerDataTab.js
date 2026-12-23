@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import { API } from '../../App';
 import { cardBg, inputBg, textMain, textSub, fmt, Stat, Field, Modal } from './shared';
-import WASettingsModal from '../../components/WASettingsModal';
 import CustomerBillsModal from './CustomerBillsModal';
 import CustomerForm from './CustomerForm';
 import CustomerGroupsModal from '../../components/CustomerGroupsModal';
@@ -20,7 +19,6 @@ const CustomerDataTab = ({ isDarkMode, initialAction }) => {
   const [showBdayOnly, setShowBdayOnly] = useState(false);
   const [editing, setEditing] = useState(null); // customer object or 'new'
   const [viewingBills, setViewingBills] = useState(null); // customer whose bills to show
-  const [showSettings, setShowSettings] = useState(false);
   const [selected, setSelected] = useState(new Set()); // customer ids
   const [groupsOpen, setGroupsOpen] = useState(false);
   const [groupsPreselect, setGroupsPreselect] = useState([]); // phones
@@ -253,9 +251,6 @@ const CustomerDataTab = ({ isDarkMode, initialAction }) => {
             <Upload className="w-4 h-4" /> JSON / VCF
           </button>
           <input ref={fileRef} type="file" accept=".json,.vcf,application/json,text/vcard,text/x-vcard" onChange={importFile} className="hidden" data-testid="customers-import-input" />
-          <button onClick={() => setShowSettings(true)} data-testid="wa-settings-open" className="px-3 py-2 rounded-lg bg-violet-600 text-white hover:bg-violet-700 flex items-center gap-1" title="WhatsApp Message Settings">
-            <Settings className="w-4 h-4" /> WhatsApp
-          </button>
           <button onClick={() => { setGroupsPreselect([]); setGroupsOpen(true); }} data-testid="customers-groups-btn" className="px-3 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 flex items-center gap-1" title="Manage Customer Groups">
             <Users className="w-4 h-4" /> Groups
           </button>
@@ -389,12 +384,6 @@ const CustomerDataTab = ({ isDarkMode, initialAction }) => {
         />
       )}
 
-      <WASettingsModal
-        open={showSettings}
-        onClose={() => { setShowSettings(false); load(); }}
-        isDarkMode={isDarkMode}
-        onLoyaltyChanged={() => load()}
-      />
 
       <CustomerGroupsModal
         open={groupsOpen}

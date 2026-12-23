@@ -136,7 +136,7 @@ const COPurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
   const loadData = async () => {
     try {
       const [suppRes, itemRes, purRes, grRes, payRes] = await Promise.all([
-        axios.get(`${API}/suppliers`),
+        axios.get(`${API}/co-suppliers`),
         axios.get(`${API}/items`),
         axios.get(`${API}/co-purchases`),
         axios.get(`${API}/co-grs`),
@@ -1284,7 +1284,7 @@ const COPurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
               <button
                 onClick={async () => {
                   if (!newSupplier) return;
-                  await axios.post(`${API}/suppliers`, { name: newSupplier, contact: '', gst: '' });
+                  await axios.post(`${API}/co-suppliers`, { name: newSupplier, contact: '', gst: '' });
                   loadData();
                   setNewSupplier('');
                 }}
@@ -1297,7 +1297,7 @@ const COPurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
               {suppliers.map(s => (
                 <div key={s.id} className={`flex items-center justify-between p-3 rounded-lg ${isDarkMode ? 'bg-slate-700/50' : 'bg-gray-100'}`}>
                   <p className={textClass}>{s.name}</p>
-                  <button onClick={async () => { await axios.delete(`${API}/suppliers/${s.id}`); loadData(); }} className="p-1 text-red-400 hover:bg-red-500/20 rounded">
+                  <button onClick={async () => { await axios.delete(`${API}/co-suppliers/${s.id}`); loadData(); }} className="p-1 text-red-400 hover:bg-red-500/20 rounded">
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>

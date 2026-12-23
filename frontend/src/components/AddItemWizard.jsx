@@ -164,7 +164,7 @@ const AddItemWizard = ({ open, onClose, onSave, itemOptions = [], brandOptions =
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" data-testid="add-item-wizard">
-      <div className={`relative w-full max-w-2xl rounded-2xl border ${cardCls} shadow-2xl`}>
+      <div className={`wizard-big relative w-[94vw] max-w-6xl h-[92vh] flex flex-col rounded-2xl border ${cardCls} shadow-2xl`}>
         {/* Header */}
         <div className={`flex items-center justify-between p-5 border-b ${isDarkMode ? 'border-slate-700' : 'border-gray-200'}`}>
           <div className="flex items-center gap-3">
@@ -186,7 +186,7 @@ const AddItemWizard = ({ open, onClose, onSave, itemOptions = [], brandOptions =
           </button>
         </div>
 
-        <div className="p-6">
+        <div className="p-8 flex-1 min-h-0 overflow-auto">
           <StepIndicator step={step} total={4} isDarkMode={isDarkMode} />
 
           {/* Step 1 */}

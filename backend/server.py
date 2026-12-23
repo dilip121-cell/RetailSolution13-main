@@ -737,6 +737,43 @@ async def delete_supplier(supplier_id: str):
     return {"success": True}
 
 
+# ==================== CO PURCHASE SUPPLIERS ====================
+# Kept apart from the Purchase (GST) suppliers.
+
+async def _split_co_suppliers():
+    """One-time move of suppliers already used by CO Purchase into their own list."""
+    if await db.find_all("co_suppliers"):
+        return
+    async def names(*collections):
+        return {str(r.get("supplier") or "").strip() for c in collections for r in await db.find_all(c)} - {""}
+    co = await names("co_purchases", "co_grs", "standalone_co_grs")
+    gst = await names("purchases", "grs", "payments", "standalone_grs")
+    known = {s.get("name"): s for s in await db.find_all("suppliers")}
+    for name in sorted(co):
+        row = known.get(name) or Supplier(name=name).model_dump()
+        await db.insert_one("co_suppliers", {k: v for k, v in row.items() if k != "_id"})
+        if name in known and name not in gst:
+            await db.delete_one("suppliers", {"id": known[name]["id"]})
+
+
+app.on_event("startup")(_split_co_suppliers)
+
+
+@api_router.get("/co-suppliers", response_model=List[Supplier])
+async def get_co_suppliers():
+    return await db.find_all("co_suppliers")
+
+@api_router.post("/co-suppliers", response_model=Supplier)
+async def create_co_supplier(supplier: Supplier):
+    await db.insert_one("co_suppliers", supplier.model_dump())
+    return supplier
+
+@api_router.delete("/co-suppliers/{supplier_id}")
+async def delete_co_supplier(supplier_id: str):
+    await db.delete_one("co_suppliers", {"id": supplier_id})
+    return {"success": True}
+
+
 # ==================== ITEMS ====================
 
 @api_router.get("/items", response_model=List[Item])
@@ -3130,7 +3167,7 @@ async def stock_sku_detail(item: str = "", brand: str = "", fit: str = "",
 # ==================== DATA EXPORT / IMPORT / CLEAR ====================
 
 ALL_COLLECTIONS = [
-    'suppliers', 'items', 'purchases', 'grs', 'payments', 'roundoffs',
+    'suppliers', 'co_suppliers', 'items', 'purchases', 'grs', 'payments', 'roundoffs',
     'co_purchases', 'co_grs', 'daily_entries', 'expense_categories',
     'creditors', 'stock_info', 'employees', 'attendance', 'advances', 'salaries',
     'standalone_grs', 'standalone_co_grs',
@@ -3164,6 +3201,7 @@ async def import_all_data(data: Dict[str, Any]):
                     await db.insert_one(c, item)
                 except Exception as ie:
                     logger.warning(f"Skipped row in {c}: {ie}")
+        await _split_co_suppliers()  # older backups have one shared list
         return {"success": True, "message": "Data imported successfully"}
     except Exception as e:
         logger.error(f"Import error: {e}")

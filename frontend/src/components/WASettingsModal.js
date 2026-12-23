@@ -17,7 +17,7 @@ If you loved your visit, do tell others — and follow us on Instagram for the l
 
 — M.J. Collection`;
 
-const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged }) => {
+const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged, inline = false }) => {
   const [settings, setSettings] = useState({ template: DEFAULT_TEMPLATE, thank_you_image: SLOT_META.thank_you.fallback, scan_image: SLOT_META.scan.fallback });
   const [loyalty, setLoyalty] = useState({ earn_threshold: 100, redeem_value: 1, min_redemption: 50 });
   const [loading, setLoading] = useState(false);
@@ -140,19 +140,19 @@ const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged }) => {
     <div
       ref={overlay}
       onClick={(e) => { if (e.target === overlay.current) onClose?.(); }}
-      className="fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60"
+      className={inline ? '' : 'fixed inset-0 z-[1000] flex items-center justify-center p-4 bg-black/60'}
       data-testid="wa-settings-modal"
     >
-      <div className={`w-full max-w-3xl rounded-2xl shadow-2xl border ${card}`} role="dialog" aria-modal="true">
+      <div className={`w-full rounded-2xl border ${card} ${inline ? '' : 'max-w-3xl shadow-2xl'}`} role={inline ? undefined : 'dialog'}>
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-700/40">
           <div className="flex items-center gap-2">
             <MessageCircle className="w-5 h-5 text-violet-500" />
             <h3 className="text-lg font-semibold">WhatsApp Message Settings</h3>
           </div>
-          <button data-testid="wa-settings-close" onClick={onClose} className="p-1 rounded hover:bg-slate-500/20"><X className="w-4 h-4" /></button>
+          {!inline && <button data-testid="wa-settings-close" onClick={onClose} className="p-1 rounded hover:bg-slate-500/20"><X className="w-4 h-4" /></button>}
         </div>
 
-        <div className="px-5 py-4 space-y-5 max-h-[75vh] overflow-y-auto">
+        <div className={`px-5 py-4 space-y-5 ${inline ? '' : 'max-h-[75vh] overflow-y-auto'}`}>
           <p className={`text-xs ${sub}`}>These two images and the message template are used both for the post-sale prompt and the per-bill &ldquo;Send Thank-you&rdquo; button in Customer Data → Purchase History.</p>
 
           {/* Images */}
@@ -288,13 +288,13 @@ const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged }) => {
           >
             <RefreshCw className="w-4 h-4" /> Reset to defaults
           </button>
-          <button
+          {!inline && <button
             onClick={onClose}
             data-testid="wa-settings-cancel"
             className="px-3 py-2 rounded-lg bg-slate-500/40 hover:bg-slate-500/60 text-sm"
           >
             Cancel
-          </button>
+          </button>}
           <button
             onClick={saveTemplate}
             disabled={saving || loading}

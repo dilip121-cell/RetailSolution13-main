@@ -32,6 +32,7 @@ const fmtINR = (n) => '₹' + (Number(n) || 0).toLocaleString('en-IN', { minimum
 const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
   const [activeTab, setActiveTab] = useState('po');
   const [suppliers, setSuppliers] = useState([]);
+  const [coSuppliers, setCoSuppliers] = useState([]);
   const [items, setItems] = useState([]);
   const [purchases, setPurchases] = useState([]);
   const [coPurchases, setCoPurchases] = useState([]);
@@ -92,6 +93,7 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
         axios.get(`${API}/standalone-co-grs`)
       ]);
       setSuppliers(supRes.data);
+      setCoSuppliers((await axios.get(`${API}/co-suppliers`)).data);
       setItems(itRes.data);
       setPurchases(purRes.data);
       setCoPurchases(coPurRes.data);
@@ -631,7 +633,7 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
   // ---- Word/Doc Credit Note Export (delegated to shared util) ----
   const buildCreditNoteHTML = (entry, kind) => {
     const supplier = entry.supplier || '';
-    const supplierGst = (suppliers.find(s => s.name === supplier) || {}).gst || '';
+    const supplierGst = ((kind === 'co' ? coSuppliers : suppliers).find(s => s.name === supplier) || {}).gst || '';
     const today = new Date().toLocaleDateString('en-IN');
     return buildStyledCreditNoteHTML({ entry, kind, supplier, supplierGst, today, fmtINR });
   };
@@ -954,11 +956,11 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
                 data-testid="co-supplier-select"
               >
                 <option value="">Select Supplier</option>
-                {suppliers.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                {coSuppliers.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
                 {/* When a scan auto-fills a supplier that isn't in /api/suppliers
                     (the CO purchase introduced a new supplier name), inject a
                     one-off option so the select displays it visually. */}
-                {coForm.supplier && !suppliers.some(s => s.name === coForm.supplier) && (
+                {coForm.supplier && !coSuppliers.some(s => s.name === coForm.supplier) && (
                   <option key="__autofill__" value={coForm.supplier}>{coForm.supplier} (from scan)</option>
                 )}
               </select>
