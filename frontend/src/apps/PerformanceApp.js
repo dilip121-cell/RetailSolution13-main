@@ -1,3 +1,4 @@
+import SupplierCompare from '../components/SupplierCompare';
 import { TopStrip } from '../App';
 import React, { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
@@ -75,6 +76,7 @@ const fmt = (v, kind) => {
 
 // ---- Component ------------------------------------------------------------
 export default function PerformanceApp({ onBack, isDarkMode, toggleTheme }) {
+  const [view, setView] = useState('trends');
   const [purchases, setPurchases] = useState([]);
   const [coPurchases, setCoPurchases] = useState([]);
   const [sales, setSales] = useState([]);
@@ -410,6 +412,16 @@ export default function PerformanceApp({ onBack, isDarkMode, toggleTheme }) {
     <div className={`h-screen flex flex-col ${pageBg} transition-colors duration-300`}>
       <TopStrip onBack={onBack} isDarkMode={isDarkMode} />
       <div className="flex-1 min-h-0 overflow-auto px-4 py-4 space-y-6">
+        <div className="flex gap-2">
+          {[['trends', 'Trends'], ['compare', 'Supplier Compare']].map(([id, name]) => (
+            <button key={id} onClick={() => setView(id)} data-testid={`perf-view-${id}`}
+              className={`px-5 py-2 rounded-xl text-sm font-bold border ${view === id ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-300'}`}>
+              {name}
+            </button>
+          ))}
+        </div>
+        {view === 'compare' && <SupplierCompare isDarkMode={isDarkMode} />}
+        <div className={view === 'trends' ? 'space-y-6' : 'hidden'}>
         {/* Toolbar */}
         <div className={`rounded-2xl border ${cardBg} p-5 space-y-4 shadow-sm`}>
           {/* FY chips */}
@@ -689,6 +701,7 @@ export default function PerformanceApp({ onBack, isDarkMode, toggleTheme }) {
               ))}
             </tbody>
           </table>
+        </div>
         </div>
       </div>
     </div>

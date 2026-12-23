@@ -524,7 +524,7 @@ def _build_barcode(source_digit: str, disc_str: str, fit_d: str, colour_d: str, 
 def _lot_key(item: dict, size_label) -> tuple:
     """What must match for two lots to share a sticker code."""
     text = tuple(str(v or '').strip().lower() for v in (
-        item.get('item') or item.get('name'), item.get('brand'), item.get('fit'), item.get('colour'), size_label))
+        item.get('supplier'), item.get('item') or item.get('name'), item.get('brand'), item.get('fit'), item.get('colour'), size_label))
     return text + (float(item.get('selling_price') or 0), float(item.get('selling_discount') or 0))
 
 
@@ -535,7 +535,7 @@ async def _codes_in_use() -> dict:
         for p in await db.find_all(collection):
             for it in p.get(field, []) or []:
                 for bc in it.get('barcodes', []) or []:
-                    used.setdefault(bc.get('code'), _lot_key(it, bc.get('size')))
+                    used.setdefault(bc.get('code'), _lot_key({**it, 'supplier': p.get('supplier')}, bc.get('size')))
     return used
 
 
@@ -590,7 +590,7 @@ async def _ensure_barcodes_purchase(purchase: dict) -> dict:
     used = await _codes_in_use()
     for ri in purchase.get('ref_items', []) or []:
         if not (ri.get('barcodes') or []):
-            ri['barcodes'] = await _generate_barcodes_for_item(ri, "1", used)
+            ri['barcodes'] = await _generate_barcodes_for_item({**ri, 'supplier': purchase.get('supplier')}, "1", used)
     return purchase
 
 
@@ -598,7 +598,7 @@ async def _ensure_barcodes_co(purchase: dict) -> dict:
     used = await _codes_in_use()
     for it in purchase.get('items', []) or []:
         if not (it.get('barcodes') or []):
-            it['barcodes'] = await _generate_barcodes_for_item(it, "2", used)
+            it['barcodes'] = await _generate_barcodes_for_item({**it, 'supplier': purchase.get('supplier')}, "2", used)
     return purchase
 
 

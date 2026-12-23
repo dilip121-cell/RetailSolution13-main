@@ -449,6 +449,10 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
     };
   }
 
+  // Total discount = the items' saved discounts + the extra rupees typed below.
+  const viewLineDisc = viewRec ? rows.reduce((n, c) => n + Number(c.dis_rs || 0), 0) : 0;
+  const totDisc = viewRec ? Number(viewRec.discount || 0) : totals.lineDisc + totals.billDiscRs;
+
   // ---- Action buttons matrix (right column) ----
   // Layout: 4 rows × 2 cols. STOCK CHECK spans the full width as its own
   // row so the cashier can spot it instantly. Sizes shrunk slightly so
@@ -633,12 +637,13 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
           </div>
           <div className="pos-line"><span>Sub total</span><b data-testid="pos-subtotal">₹{shown.subtotal.toFixed(2)}</b></div>
           <div className="pos-line">
-            <span>Discount % / ₹</span>
-            <div className="flex gap-2 w-3/5">
-              <input type="number" value={viewRec ? '' : billDiscountPct || ''} onChange={(e) => { setBillDiscountPct(parseFloat(e.target.value) || 0); setBillDiscountRs(0); }} className={`pos-in ${palette.input} text-right`} placeholder="0.00" data-testid="pos-disc-pct" />
-              <input type="number" value={viewRec ? Number(viewRec.discount || 0) : billDiscountRs || ''} onChange={(e) => { setBillDiscountRs(parseFloat(e.target.value) || 0); setBillDiscountPct(0); }} className={`pos-in ${palette.input} text-right`} placeholder="0.00" data-testid="pos-disc-rs" />
+            <span>Discount ₹</span>
+            <div className="w-2/5">
+              <input type="number" min="0" value={viewRec ? Math.max(0, Number(viewRec.discount || 0) - viewLineDisc) : billDiscountRs || (billDiscountPct ? totals.billDiscRs : '')} onChange={(e) => { setBillDiscountRs(parseFloat(e.target.value) || 0); setBillDiscountPct(0); }} className={`pos-in ${palette.input} text-right`} placeholder="0.00" data-testid="pos-disc-rs" />
             </div>
           </div>
+          <div className="pos-line"><span>Tot. Disc</span><b data-testid="pos-tot-disc">₹{totDisc.toFixed(2)}</b></div>
+          <div className="pos-line"><span>Final bill amount</span><b data-testid="pos-final-line">₹{shown.final.toFixed(2)}</b></div>
             {loyalty && !viewRec && (
               <div className={`mt-1 mb-1 px-2 py-1.5 rounded-md border ${isDarkMode ? 'border-amber-500/40 bg-amber-500/10' : 'border-amber-400 bg-amber-50'}`} data-testid="pos-loyalty-row">
                 <div className="flex items-center justify-between">
