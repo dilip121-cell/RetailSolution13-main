@@ -1,0 +1,100 @@
+// Offline Hindu panchang for Pune: Amanta months (as used in Maharashtra),
+// Lahiri ayanamsa. Positions come from the astronomy-engine library.
+import { Body, Observer, SearchRiseSet, SearchMoonPhase, MoonPhase, SunPosition } from 'astronomy-engine';
+
+export const MONTHS = ['Chaitra', 'Vaishakh', 'Jyeshtha', 'Ashadha', 'Shravan', 'Bhadrapada', 'Ashwin', 'Kartik', 'Margashirsha', 'Paush', 'Magha', 'Phalguna'];
+const TITHI = ['Pratipada', 'Dwitiya', 'Tritiya', 'Chaturthi', 'Panchami', 'Shashthi', 'Saptami', 'Ashtami', 'Navami', 'Dashami', 'Ekadashi', 'Dwadashi', 'Trayodashi', 'Chaturdashi'];
+const observer = new Observer(18.52, 73.86, 560);
+const IST = 5.5 * 3600e3;
+const DAY = 86400e3;
+
+export const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
+export const addDays = (day, n) => iso(Date.parse(`${day}T00:00:00Z`) + n * DAY);
+const midnight = (day) => Date.parse(`${day}T00:00:00Z`) - IST; // IST midnight as UTC ms
+const clock = (day, hour) => new Date(midnight(day) + hour * 3600e3);
+
+const sunrises = new Map();
+const sunrise = (day) => {
+  if (!sunrises.has(day)) {
+    const found = SearchRiseSet(Body.Sun, observer, 1, new Date(midnight(day)), 1);
+    sunrises.set(day, found ? found.date : clock(day, 6.5));
+  }
+  return sunrises.get(day);
+};
+// hour: null = sunrise, otherwise IST clock hour
+const moment = (day, hour) => (hour === null ? sunrise(day) : clock(day, hour));
+export const tithiAt = (date) => Math.floor(MoonPhase(date) / 12) % 30; // 0..29
+
+const siderealSun = (date) => {
+  const years = (date.getTime() - Date.UTC(2000, 0, 1)) / (365.2425 * DAY);
+  return (SunPosition(date).elon - (23.853 + 0.013969 * years) + 360) % 360;
+};
+
+const moons = []; // cache of lunar months: { from, to, month, adhik }
+const newMoonAfter = (date) => SearchMoonPhase(0, date, 40).date;
+export const lunarMonth = (date) => {
+  const t = date.getTime();
+  let m = moons.find((x) => t >= x.from && t < x.to);
+  if (!m) {
+    let from = newMoonAfter(new Date(t - 31 * DAY));
+    let to = newMoonAfter(new Date(from.getTime() + DAY));
+    while (to.getTime() <= t) { from = to; to = newMoonAfter(new Date(from.getTime() + DAY)); }
+    const sign = Math.floor(siderealSun(from) / 30);
+    m = { from: from.getTime(), to: to.getTime(), month: (sign + 1) % 12, adhik: sign === Math.floor(siderealSun(to) / 30) };
+    moons.push(m);
+  }
+  return m;
+};
+
+export const tithiName = (t) => {
+  if (t === 14) return 'Purnima';
+  if (t === 29) return 'Amavasya';
+  return `${t < 15 ? 'Shukla' : 'Krishna'} ${TITHI[t % 15]}`;
+};
+
+export const panchang = (day) => {
+  const at = sunrise(day);
+  const tithi = tithiAt(at);
+  const m = lunarMonth(at);
+  return { tithi, month: m.month, adhik: m.adhik, label: `${m.adhik ? 'Adhik ' : ''}${MONTHS[m.month]} ${tithiName(tithi)}` };
+};
+
+// Is `day` the day for this month + tithi, judged at the given hour?
+export const isTithiDay = (day, month, tithi, hour = null) => {
+  const at = (d) => tithiAt(moment(d, hour));
+  const now = at(day);
+  let hit = null;
+  if (now === tithi && at(addDays(day, -1)) !== tithi) hit = moment(day, hour);
+  // the tithi can begin and end between two such moments: keep the earlier day
+  else if (now === (tithi + 29) % 30 && at(addDays(day, 1)) === (tithi + 1) % 30) hit = new Date(moment(day, hour).getTime() + 12 * 3600e3);
+  if (!hit) return false;
+  const m = lunarMonth(hit);
+  return !m.adhik && m.month === month;
+};
+
+// [name, month, tithi (0 = Shukla Pratipada), hour IST or null for sunrise]
+const S = (n) => n - 1;
+const K = (n) => 14 + n;
+const FESTIVALS = [
+  ['Gudi Padwa', 0, S(1), null], ['Ram Navami', 0, S(9), 12.5], ['Hanuman Jayanti', 0, 14, null],
+  ['Akshaya Tritiya', 1, S(3), 9], ['Vat Purnima', 2, 14, 12], ['Ashadhi Ekadashi', 3, S(11), null], ['Guru Purnima', 3, 14, 9],
+  ['Nag Panchami', 4, S(5), null], ['Raksha Bandhan', 4, 14, 13], ['Janmashtami', 4, K(8), 24], ['Ganesh Chaturthi', 5, S(4), 12.5],
+  ['Anant Chaturdashi', 5, S(14), null], ['Ghatasthapana (Navratri)', 6, S(1), null], ['Dussehra', 6, S(10), 14.5], ['Kojagiri Purnima', 6, 14, 24],
+  ['Dhanteras', 6, K(13), 18.75], ['Narak Chaturdashi', 6, K(14), 5], ['Lakshmi Puja (Diwali)', 6, 29, 18.75],
+  ['Diwali Padwa', 7, S(1), null], ['Bhau Beej', 7, S(2), 14], ['Kartiki Ekadashi', 7, S(11), null], ['Tripuri Purnima', 7, 14, 18.75], ['Datta Jayanti', 8, 14, 18.75],
+  ['Vasant Panchami', 10, S(5), 9], ['Maha Shivratri', 10, K(14), 24], ['Holi (Holika Dahan)', 11, 14, 18.75],
+];
+const FIXED = { '01-26': 'Republic Day', '02-19': 'Shivaji Maharaj Jayanti', '04-14': 'Ambedkar Jayanti', '05-01': 'Maharashtra Day', '08-15': 'Independence Day', '10-02': 'Gandhi Jayanti', '12-25': 'Christmas' };
+
+export const festivals = (day) => {
+  const list = [];
+  if (FIXED[day.slice(5)]) list.push(FIXED[day.slice(5)]);
+  // Makar Sankranti: the sun enters Makara before this day's sunset
+  if (day.slice(5, 7) === '01' && siderealSun(clock(day, 18)) >= 270 && siderealSun(clock(addDays(day, -1), 18)) < 270) list.push('Makar Sankranti');
+  const month = lunarMonth(sunrise(day)).month;
+  FESTIVALS.forEach(([name, m, t, hour]) => {
+    const gap = Math.abs(m - month);
+    if ((gap <= 1 || gap === 11) && isTithiDay(day, m, t, hour)) list.push(name);
+  });
+  return list;
+};

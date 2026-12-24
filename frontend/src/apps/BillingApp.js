@@ -211,12 +211,12 @@ const BillingApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
           onExchange={startExchange}
         />
       )}
-      {activeTab === 'history' && <SalesHistoryTab isDarkMode={isDarkMode} initialAction={initialAction} />}
+      {activeTab === 'history' && <div className="big-tab"><SalesHistoryTab isDarkMode={isDarkMode} initialAction={initialAction} /></div>}
       {activeTab === 'held' && (
-        <HeldBillsTab
+        <div className="big-tab"><HeldBillsTab
           isDarkMode={isDarkMode}
           onRecall={recallHeld}
-        />
+        /></div>
       )}
       {activeTab === 'customers' && <CustomerDataTab isDarkMode={isDarkMode} initialAction={initialAction} />}
     </AppWrapper>

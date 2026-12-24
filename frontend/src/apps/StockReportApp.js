@@ -145,7 +145,7 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   };
 
   const totals = useMemo(() => {
-    const t = { inward: 0, sold: 0, returned: 0, on_hand: 0, mrp_value: 0, purchase_value: 0 };
+    const t = { inward: 0, sold: 0, returned: 0, on_hand: 0, mrp_value: 0, purchase_value: 0, bought_value: 0 };
     filteredSummary.forEach((r) => {
       t.inward += Number(r.inward || 0);
       t.sold += Number(r.sold || 0);
@@ -154,6 +154,7 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
       t.on_hand += oh;
       t.mrp_value += oh * Number(r.mrp || 0);
       t.purchase_value += oh * Number(r.net_purchase_price || 0);
+      t.bought_value += Number(r.inward || 0) * Number(r.net_purchase_price || 0);
     });
     return t;
   }, [filteredSummary]);
@@ -375,8 +376,8 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
               <div className="text-base font-bold text-amber-500" data-testid="stockreport-total-returned">{totals.returned}</div>
             </div>
             <div className={`px-3 py-2 rounded-lg ${statBox}`}>
-              <div className={`text-[10px] uppercase ${textSub}`}>On Hand · Purchase Value</div>
-              <div className={`text-base font-bold text-indigo-500`} data-testid="stockreport-total-purchase-value">{totals.on_hand} · {fmt(totals.purchase_value)}</div>
+              <div className={`text-[10px] uppercase ${textSub}`}>Purchased Qty · Value</div>
+              <div className={`text-base font-bold text-indigo-500`} data-testid="stockreport-total-purchase-value">{totals.inward} · {fmt(totals.bought_value)}</div>
             </div>
             <div className={`px-3 py-2 rounded-lg ${statBox}`}>
               <div className={`text-[10px] uppercase ${textSub}`}>On Hand · MRP Value</div>

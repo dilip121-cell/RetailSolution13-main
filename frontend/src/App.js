@@ -56,6 +56,7 @@ const APPS = [
   { id: 'gst-filing', name: 'GST Filing', icon: Receipt, color: 'from-emerald-500 to-teal-600' },
   { id: 'performance', name: 'Performance', icon: TrendingUp, color: 'from-fuchsia-500 to-violet-600' },
   { id: 'reminders', name: 'Reminders', icon: Calendar, color: 'from-amber-500 to-orange-600' },
+  { id: 'calendar', name: 'Calendar', icon: Calendar, color: 'from-rose-500 to-orange-600' },
   { id: 'settings', name: 'Settings', icon: Settings, color: 'from-slate-500 to-slate-700' },
 ];
 
@@ -2202,6 +2203,7 @@ function App() {
   const StockReportApp = React.lazy(() => import('./apps/StockReportApp'));
   const GSTFilingApp = React.lazy(() => import('./apps/GSTFilingApp'));
   const RemindersApp = React.lazy(() => import('./apps/RemindersApp'));
+  const CalendarApp = React.lazy(() => import('./apps/CalendarApp'));
   const SettingsApp = React.lazy(() => import('./apps/SettingsApp'));
   const PerformanceApp = React.lazy(() => import('./apps/PerformanceApp'));
 
@@ -2276,6 +2278,11 @@ function App() {
           {currentApp === 'reminders' && (
             <AppWrapper appId="reminders" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
               <RemindersApp isDarkMode={isDarkMode} />
+            </AppWrapper>
+          )}
+          {currentApp === 'calendar' && (
+            <AppWrapper appId="calendar" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
+              <CalendarApp isDarkMode={isDarkMode} />
             </AppWrapper>
           )}
           {currentApp === 'performance' && <PerformanceApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />}

@@ -204,3 +204,6 @@ table {
 .wizard-big button { font-size: 17px !important; }
 .wizard-big h2 { font-size: 26px !important; }
 .wizard-big p, .wizard-big span { font-size: 17px !important; }
+
+/* Sales History and Held Bills: everything 30% larger */
+.big-tab { zoom: 1.3; }

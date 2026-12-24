@@ -33,6 +33,7 @@
     "@radix-ui/react-toggle-group": "1.1.7",
     "@radix-ui/react-tooltip": "1.2.4",
     "@tanstack/react-query": "5.56.2",
+    "astronomy-engine": "2.1.19",
     "axios": "1.8.4",
     "chart.js": "^4.5.1",
     "class-variance-authority": "0.7.1",
