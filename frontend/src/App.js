@@ -6,7 +6,7 @@ import './App.css';
 import axios from 'axios';
 import { assetUrl } from './utils/assets';
 import { Toaster, toast } from 'sonner';
-import { 
+import { Tag, 
   Lock, LogOut, Download, Upload, Trash2, Database, ShoppingCart, 
   Package, Calendar, Users, BarChart3, FileText, Settings, Home,
   Plus, Save, X, ChevronLeft, ChevronRight, Search, Filter,
@@ -58,6 +58,7 @@ const APPS = [
   { id: 'performance', name: 'Performance', icon: TrendingUp, color: 'from-fuchsia-500 to-violet-600' },
   { id: 'reminders', name: 'Reminders', icon: Calendar, color: 'from-amber-500 to-orange-600' },
   { id: 'calendar', name: 'Calendar', icon: Calendar, color: 'from-rose-500 to-orange-600' },
+  { id: 'sale', name: 'Sale', icon: Tag, color: 'from-red-500 to-rose-600' },
   { id: 'settings', name: 'Settings', icon: Settings, color: 'from-slate-500 to-slate-700' },
 ];
 
@@ -2205,6 +2206,7 @@ function App() {
   const GSTFilingApp = React.lazy(() => import('./apps/GSTFilingApp'));
   const RemindersApp = React.lazy(() => import('./apps/RemindersApp'));
   const CalendarApp = React.lazy(() => import('./apps/CalendarApp'));
+  const SaleMarkdownApp = React.lazy(() => import('./apps/SaleMarkdownApp'));
   const SettingsApp = React.lazy(() => import('./apps/SettingsApp'));
   const PerformanceApp = React.lazy(() => import('./apps/PerformanceApp'));
 
@@ -2279,6 +2281,11 @@ function App() {
           {currentApp === 'reminders' && (
             <AppWrapper appId="reminders" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
               <RemindersApp isDarkMode={isDarkMode} />
+            </AppWrapper>
+          )}
+          {currentApp === 'sale' && (
+            <AppWrapper appId="sale" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
+              <SaleMarkdownApp isDarkMode={isDarkMode} />
             </AppWrapper>
           )}
           {currentApp === 'calendar' && (

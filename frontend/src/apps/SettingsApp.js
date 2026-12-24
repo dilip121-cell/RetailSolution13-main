@@ -15,6 +15,7 @@ import { AppWrapper, API, confirmAction } from '../App';
 import { getSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from '../utils/settings';
 import { RESOLUTIONS, applyResolution } from '../components/ResolutionPicker';
 import BillCustomize from '../components/BillCustomize';
+import WelcomeScreenSettings from '../components/WelcomeScreenSettings';
 import WASettingsModal from '../components/WASettingsModal';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
 
@@ -22,6 +23,7 @@ const TABS = [
   { id: 'branding', label: 'Branding', icon: Building2 },
   { id: 'bill',     label: 'Bill Design', icon: Receipt },
   { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'welcome',  label: 'Welcome Screen', icon: MessageCircle },
   { id: 'wamsg',    label: 'WhatsApp Messages & Loyalty', icon: MessageCircle },
   { id: 'barcode',  label: 'Barcode Sticker', icon: Tag },
   { id: 'system',   label: 'System', icon: Monitor },
@@ -549,6 +551,8 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
               <BillCustomize draft={draft} onChange={(section, value) => { setDraft((prev) => ({ ...prev, [section]: value })); setDirty(true); }} />
             </div>
           )}
+
+          {active === 'welcome' && <WelcomeScreenSettings isDarkMode={isDarkMode} />}
 
           {active === 'wamsg' && <WASettingsModal inline open isDarkMode={isDarkMode} />}
 

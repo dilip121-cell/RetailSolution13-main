@@ -82,9 +82,58 @@ const FESTIVALS = [
   ['Anant Chaturdashi', 5, S(14), null], ['Ghatasthapana (Navratri)', 6, S(1), null], ['Dussehra', 6, S(10), 14.5], ['Kojagiri Purnima', 6, 14, 24],
   ['Dhanteras', 6, K(13), 18.75], ['Narak Chaturdashi', 6, K(14), 5], ['Lakshmi Puja (Diwali)', 6, 29, 18.75],
   ['Diwali Padwa', 7, S(1), null], ['Bhau Beej', 7, S(2), 14], ['Kartiki Ekadashi', 7, S(11), null], ['Tripuri Purnima', 7, 14, 18.75], ['Datta Jayanti', 8, 14, 18.75],
+  // communities
+  ['Cheti Chand (Jhulelal Jayanti)', 0, S(2), 12], ['Mahavir Jayanti', 0, S(13), null], ['Parshuram Jayanti', 1, S(3), 18],
+  ['Basava Jayanti', 1, S(3), null], ['Buddha Purnima', 1, 14, null], ['Shani Jayanti', 1, 29, 12],
+  ['Maharana Pratap Jayanti', 2, S(3), null], ['Maheshwari (Mahesh) Navami', 2, S(9), null],
+  ['Agrasen Jayanti', 6, S(1), null], ['Maharshi Valmiki Jayanti', 6, 14, null], ['Jalaram Jayanti', 7, S(7), null],
+  ['Sant Namdev Jayanti', 7, S(11), null], ['Guru Nanak Jayanti', 7, 14, null], ['Gajanan Maharaj Prakat Din', 10, K(7), null],
+  ['Sant Ravidas Jayanti', 10, 14, null], ['Vishwakarma Jayanti (Magha)', 10, S(13), null],
   ['Vasant Panchami', 10, S(5), 9], ['Maha Shivratri', 10, K(14), 24], ['Holi (Holika Dahan)', 11, 14, 18.75],
 ];
-const FIXED = { '01-26': 'Republic Day', '02-19': 'Shivaji Maharaj Jayanti', '04-14': 'Ambedkar Jayanti', '05-01': 'Maharashtra Day', '08-15': 'Independence Day', '10-02': 'Gandhi Jayanti', '12-25': 'Christmas' };
+const FIXED = { '01-03': 'Savitribai Phule Jayanti', '02-23': 'Sant Gadge Baba Jayanti', '04-11': 'Mahatma Phule Jayanti', '05-31': 'Ahilyadevi Holkar Jayanti', '06-26': 'Shahu Maharaj Jayanti', '08-01': 'Annabhau Sathe Jayanti', '09-17': 'Vishwakarma Puja', '01-26': 'Republic Day', '02-19': 'Shivaji Maharaj Jayanti', '04-14': 'Ambedkar Jayanti', '05-01': 'Maharashtra Day', '08-15': 'Independence Day', '10-02': 'Gandhi Jayanti', '12-25': 'Christmas' };
+
+// Islamic months, worked out from when the new crescent can be seen from
+// India after sunset. The announced date can differ by a day.
+const ISLAMIC = {
+  0: { 1: 'Islamic New Year', 10: 'Muharram (Ashura)' }, 2: { 12: 'Eid-e-Milad' }, 6: { 27: 'Shab-e-Meraj' },
+  7: { 15: 'Shab-e-Barat' }, 8: { 1: 'Ramzan begins', 27: 'Shab-e-Qadr' }, 9: { 1: 'Ramzan Eid (Eid-ul-Fitr)' }, 11: { 10: 'Bakrid (Eid-ul-Adha)' },
+};
+const RAMZAN_2025 = Date.UTC(2025, 1, 28); // new moon before 1 Ramzan 1446
+const crescents = new Map();
+const firstOfMonth = (newMoon) => { // first day of the month that follows this new moon
+  const key = iso(newMoon.getTime() + IST);
+  if (!crescents.has(key)) {
+    let evening = key;
+    for (let n = 0; n < 4; n += 1, evening = addDays(evening, 1)) {
+      const set = SearchRiseSet(Body.Sun, observer, -1, new Date(midnight(evening) + 12 * 3600e3), 1).date;
+      const age = (set.getTime() - newMoon.getTime()) / 3600e3;
+      if (age > 0 && MoonPhase(set) >= 10 && age >= 17) break;
+    }
+    crescents.set(key, addDays(evening, 1));
+  }
+  return crescents.get(key);
+};
+export const islamic = (day) => {
+  let moon = newMoonAfter(new Date(midnight(day) - 33 * DAY));
+  for (;;) {
+    const next = newMoonAfter(new Date(moon.getTime() + DAY));
+    if (firstOfMonth(next) > day) break;
+    moon = next;
+  }
+  const count = Math.round((moon.getTime() - RAMZAN_2025) / (29.530589 * DAY));
+  return { month: (((8 + count) % 12) + 12) % 12, date: Math.round((Date.parse(day) - Date.parse(firstOfMonth(moon))) / DAY) + 1 };
+};
+
+// Easter Sunday (Gregorian)
+const easter = (y) => {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100;
+  const h = (19 * a + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30;
+  const l = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - h - (c % 4)) % 7;
+  const m = Math.floor((a + 11 * h + 22 * l) / 451);
+  const n = h + l - 7 * m + 114;
+  return `${y}-0${Math.floor(n / 31)}-${String((n % 31) + 1).padStart(2, '0')}`;
+};
 
 export const festivals = (day) => {
   const list = [];
@@ -96,5 +145,13 @@ export const festivals = (day) => {
     const gap = Math.abs(m - month);
     if ((gap <= 1 || gap === 11) && isTithiDay(day, m, t, hour)) list.push(name);
   });
+  const hijri = islamic(day);
+  const muslim = ISLAMIC[hijri.month]?.[hijri.date];
+  if (muslim) list.push(muslim);
+  const sunday = easter(Number(day.slice(0, 4)));
+  if (day === sunday) list.push('Easter');
+  if (day === addDays(sunday, -2)) list.push('Good Friday');
+  // Parsi New Year (Shahenshahi) repeats every 365 days
+  if ((Date.parse(day) - Date.parse('2025-08-15')) % (365 * DAY) === 0) list.push('Parsi New Year');
   return list;
 };

@@ -74,6 +74,7 @@ class RefItem(_Base):
     size_type: Optional[str] = ""   # 'alpha' | 'numeric' | ''
     sizes: Optional[Dict[str, float]] = {}   # {'S': 2, 'M': 3} or {'26': 1, '28': 2}
     barcodes: Optional[List[Dict[str, Any]]] = []  # [{code, size, status}]
+    dp: bool = False  # put on sale (shown as DP/<item> in Stock Report)
 
 class Purchase(_Base):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -148,6 +149,7 @@ class COItemDetail(_Base):
     size_type: Optional[str] = ""
     sizes: Optional[Dict[str, float]] = {}
     barcodes: Optional[List[Dict[str, Any]]] = []
+    dp: bool = False
 
 class COPurchase(_Base):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
@@ -1002,6 +1004,115 @@ class BarcodeLookup(BaseModel):
     # Used by the GR Entry app to prevent scanning more pieces than exist.
     in_stock_count: int = 0
     total_count: int = 0
+
+
+# ==================== SALE (MARKDOWN) ====================
+_AVAILABLE = ("in_stock", "customer_returned")
+_LINES = (("purchases", "ref_items", "item"), ("co_purchases", "items", "name"))
+
+
+class MarkdownChange(BaseModel):
+    code: str
+    qty: int = 1
+    mrp: float
+    discount: float
+
+
+class MarkdownRequest(BaseModel):
+    changes: List[MarkdownChange]
+
+
+def _available(bc: dict, code: str) -> bool:
+    return bc.get("code") == code and (bc.get("status") or "in_stock") in _AVAILABLE
+
+
+@api_router.get("/sale-markdown/{code}")
+async def sale_markdown_info(code: str):
+    info, count = None, 0
+    for collection, field, name_key in _LINES:
+        for record in await db.find_all(collection):
+            for line in record.get(field) or []:
+                units = [bc for bc in line.get("barcodes") or [] if _available(bc, code)]
+                if units and info is None:
+                    info = {
+                        "code": code, "item": line.get(name_key) or line.get("item") or "",
+                        "brand": line.get("brand") or "", "size": str(units[0].get("size") or ""),
+                        "mrp": float(line.get("selling_price") or 0),
+                        "discount": float(line.get("selling_discount") or 0), "dp": bool(line.get("dp")),
+                    }
+                count += len(units)
+    if not info:
+        raise HTTPException(status_code=404, detail="No piece of this barcode is in stock")
+    return {**info, "in_stock": count}
+
+
+@api_router.post("/sale-markdown")
+async def sale_markdown(request: MarkdownRequest):
+    """Raise the sale discount (same sticker, all pieces of that code) or lower
+    the MRP (chosen pieces get a new code and sticker). The affected pieces move
+    to their own purchase line marked dp, so quantities and cost stay correct."""
+    plans = []
+    for change in request.changes:  # check everything before writing anything
+        now = await sale_markdown_info(change.code)
+        lower_mrp = change.mrp < now["mrp"] - 0.001
+        if change.mrp > now["mrp"] + 0.001 or change.mrp <= 0:
+            raise HTTPException(400, f"{change.code}: the new MRP must be lower than {now['mrp']:g}")
+        if not 0 <= change.discount < change.mrp:
+            raise HTTPException(400, f"{change.code}: the discount must be less than the MRP")
+        if not lower_mrp and change.discount <= now["discount"] + 0.001:
+            raise HTTPException(400, f"{change.code}: raise the discount or lower the MRP")
+        if lower_mrp and not 1 <= change.qty <= now["in_stock"]:
+            raise HTTPException(400, f"{change.code}: only {now['in_stock']} in stock")
+        plans.append((change, lower_mrp))
+    if len({c.code for c, _ in plans}) != len(plans):
+        raise HTTPException(400, "The same barcode is listed twice")
+
+    used = await _codes_in_use()
+    stickers = []
+    for change, lower_mrp in plans:
+        new_code = change.code
+        if lower_mrp:
+            n = 1
+            while f"3{n:08d}" in used:
+                n += 1
+            new_code = f"3{n:08d}"
+            used[new_code] = ("sale", change.code)
+        remaining = change.qty if lower_mrp else 10 ** 9
+        for collection, field, name_key in _LINES:
+            for record in await db.find_all(collection):
+                lines, changed = [], False
+                for line in record.get(field) or []:
+                    units = list(line.get("barcodes") or [])
+                    move = [i for i, bc in enumerate(units) if _available(bc, change.code)][:max(remaining, 0)]
+                    if not move:
+                        lines.append(line)
+                        continue
+                    changed = True
+                    remaining -= len(move)
+                    moved = [{**units[i], "code": new_code} for i in move]
+                    if lower_mrp:
+                        moved = [{**bc, "old_code": change.code} for bc in moved]
+                    kept = [bc for i, bc in enumerate(units) if i not in move]
+                    sizes = {k: float(v or 0) for k, v in (line.get("sizes") or {}).items()}
+                    new_sizes = {}
+                    for bc in moved:
+                        size = str(bc.get("size") or "")
+                        if size in sizes:
+                            sizes[size] -= 1
+                            new_sizes[size] = new_sizes.get(size, 0) + 1
+                    sale_line = {**line, "selling_price": change.mrp, "selling_discount": change.discount,
+                                 "dp": True, "barcodes": moved, "sizes": new_sizes, "qty": len(moved)}
+                    if kept:
+                        lines.append({**line, "barcodes": kept, "sizes": {k: v for k, v in sizes.items() if v > 0},
+                                      "qty": max(float(line.get("qty") or len(units)) - len(moved), 0)})
+                    lines.append(sale_line)
+                    if lower_mrp:
+                        stickers.append(sale_line)
+                if changed:
+                    await db.update_one(collection, {"id": record["id"]}, {"$set": {field: lines}})
+    # sticker lines use one shape for both sources
+    return {"updated": len(plans),
+            "stickers": [{**line, "item": line.get("item") or line.get("name") or ""} for line in stickers]}
 
 
 @api_router.get("/barcodes/lookup-group/{code}")
@@ -2939,6 +3050,8 @@ async def stock_summary(date_from: str = "", date_to: str = ""):
 
     def _ingest_ref_item(party: str, ri: Dict[str, Any], item_field: str):
         item = ri.get(item_field) or ri.get('item') or ri.get('name') or ''
+        if ri.get('dp') and item:
+            item = f"DP/{item}"
         brand = ri.get('brand') or ''
         fit = ri.get('fit') or ''
         colour = ri.get('colour') or ri.get('color') or ''
@@ -3042,6 +3155,8 @@ async def stock_sku_detail(item: str = "", brand: str = "", fit: str = "",
     def _norm(s: Any) -> str:
         return (str(s or '')).strip().lower()
 
+    want_dp = item.startswith("DP/")
+    item = item[3:] if want_dp else item
     want = (_norm(item), _norm(brand), _norm(fit), _norm(colour), float(mrp or 0))
 
     pieces: List[Dict[str, Any]] = []
@@ -3107,7 +3222,7 @@ async def stock_sku_detail(item: str = "", brand: str = "", fit: str = "",
             key = (_norm(ri.get('item')), _norm(ri.get('brand')),
                    _norm(ri.get('fit')), _norm(ri.get('colour') or ri.get('color')),
                    float(ri.get('selling_price') or 0))
-            if key != want:
+            if key != want or bool(ri.get('dp')) != want_dp:
                 continue
             ref = p.get('invoice_no', '')
             party = p.get('supplier', '')
@@ -3120,7 +3235,7 @@ async def stock_sku_detail(item: str = "", brand: str = "", fit: str = "",
             key = (_norm(it.get('name')), _norm(it.get('brand')),
                    _norm(it.get('fit')), _norm(it.get('colour') or it.get('color')),
                    float(it.get('selling_price') or 0))
-            if key != want:
+            if key != want or bool(it.get('dp')) != want_dp:
                 continue
             ref = p.get('challan', '')
             party = p.get('supplier', '')

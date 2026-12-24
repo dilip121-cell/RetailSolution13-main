@@ -18,8 +18,10 @@
  *   6. Cleanly stop backend + mongod when the app quits.
  */
 
-const { app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
+const { screen, app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const path = require('path');
+const welcome = require('./welcome');
+const { pathToFileURL } = require('url');
 const crypto = require('crypto');
 const fs = require('fs');
 const log = require('electron-log');
@@ -56,6 +58,27 @@ if (!gotLock) {
 
 let mainWindow = null;
 let backendPort = null;
+
+// Welcome screen: the artwork floats on the desktop (see-through window)
+// while the database and server start.
+let splash = null;
+let splashShownAt = 0;
+function showSplash() {
+  if (!welcome.config().enabled) return;
+  const size = Math.round(screen.getPrimaryDisplay().workAreaSize.height * 0.85);
+  splash = new BrowserWindow({
+    width: size, height: size, center: true, frame: false, transparent: true,
+    resizable: false, hasShadow: false, backgroundColor: '#00000000',
+  });
+  splash.loadFile(path.join(__dirname, 'splash', 'splash.html'), {
+    query: { img: pathToFileURL(welcome.imagePath()).href },
+  });
+  splashShownAt = Date.now();
+}
+function closeSplash() {
+  if (splash && !splash.isDestroyed()) splash.destroy();
+  splash = null;
+}
 
 async function createWindow() {
   mainWindow = new BrowserWindow({
@@ -94,7 +117,10 @@ async function createWindow() {
     }
   });
 
-  mainWindow.once('ready-to-show', () => mainWindow.show());
+  mainWindow.once('ready-to-show', () => {
+    // keep the welcome screen for the time chosen in Settings
+    setTimeout(() => { mainWindow.show(); closeSplash(); }, splash ? Math.max(0, welcome.config().seconds * 1000 - (Date.now() - splashShownAt)) : 0);
+  });
 
   // Open external links in the system browser instead of a new Electron window.
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
@@ -131,6 +157,8 @@ app.on('second-instance', () => {
 
 app.whenReady().then(async () => {
   try {
+    welcome.register();
+    showSplash();
     // Always bind backend to a fixed local port so the built React bundle
     // (compiled with REACT_APP_BACKEND_URL=http://127.0.0.1:8001) can reach
     // it without any runtime config.
@@ -180,6 +208,7 @@ app.whenReady().then(async () => {
           );
         });
       } catch (err) {
+    closeSplash();
         log.error('print failed', err);
         return String(err.message || err);
       } finally {

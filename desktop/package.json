@@ -1,6 +1,6 @@
 {
   "name": "rsoln-desktop",
-  "version": "1.6.0",
+  "version": "1.9.0",
   "description": "Retail Solutions Desktop (Windows)",
   "author": {
     "name": "Retail Solutions",
@@ -41,25 +41,33 @@
       "snapshot.js",
       "services.js",
       "renderer/**/*",
-      "package.json"
+      "package.json",
+      "splash/**/*",
+      "welcome.js"
     ],
     "extraResources": [
       {
         "from": "resources/backend",
         "to": "backend",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       },
       {
         "from": "resources/mongodb",
         "to": "mongodb",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ],
     "win": {
       "target": [
         {
           "target": "nsis",
-          "arch": ["x64"]
+          "arch": [
+            "x64"
+          ]
         }
       ],
       "icon": "build/icon.ico",
