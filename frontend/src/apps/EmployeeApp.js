@@ -1055,7 +1055,7 @@ const EmployeeApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
               </div>
 
               <h3 className={`text-md font-semibold mb-2 ${textClass}`}>Per Salesperson</h3>
-              <div className="overflow-x-auto rounded-lg mb-6">
+              <div className="overflow-x-auto rounded-lg">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className={isDarkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-100 text-gray-700'}>
@@ -1110,43 +1110,6 @@ const EmployeeApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
                 </table>
               </div>
 
-              <h3 className={`text-md font-semibold mb-2 ${textClass}`}>Item-level Detail</h3>
-              <div className="overflow-x-auto rounded-lg max-h-96 overflow-y-auto">
-                <table className="w-full text-xs">
-                  <thead className="sticky top-0">
-                    <tr className={isDarkMode ? 'bg-slate-700/50 text-slate-300' : 'bg-gray-100 text-gray-700'}>
-                      <th className="px-3 py-2 text-left">Date</th>
-                      <th className="px-3 py-2 text-left">Bill #</th>
-                      <th className="px-3 py-2 text-left">Salesperson</th>
-                      <th className="px-3 py-2 text-left">Item</th>
-                      <th className="px-3 py-2 text-left">Brand</th>
-                      <th className="px-3 py-2 text-left">Size</th>
-                      <th className="px-3 py-2 text-right">Price</th>
-                      <th className="px-3 py-2 text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(commData.items || []).length === 0 ? (
-                      <tr><td colSpan={8} className={`text-center py-6 ${labelClass}`}>No items</td></tr>
-                    ) : (commData.items || []).map((it, idx) => (
-                      <tr key={idx} className={`border-t ${isDarkMode ? 'border-slate-700' : 'border-gray-200'} ${textClass}`}>
-                        <td className="px-3 py-2">{it.date}</td>
-                        <td className="px-3 py-2 font-mono">{it.bill_no}</td>
-                        <td className="px-3 py-2">{it.salesperson_number}</td>
-                        <td className="px-3 py-2">{it.item}</td>
-                        <td className="px-3 py-2">{it.brand}</td>
-                        <td className="px-3 py-2">{it.size}</td>
-                        <td className="px-3 py-2 text-right">₹{Number(it.sell_price || 0).toFixed(2)}</td>
-                        <td className="px-3 py-2 text-center">
-                          {it.returned
-                            ? <span className="text-rose-500">Returned</span>
-                            : <span className="text-emerald-500">Sold</span>}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
             </>
           )}
         </div>

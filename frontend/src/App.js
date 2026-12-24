@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import BirthdayAlarm from './components/BirthdayAlarm';
 import SupplierLedger from './components/SupplierLedger';
 import { flushSync } from 'react-dom';
 import './App.css';
@@ -2288,6 +2289,7 @@ function App() {
           {currentApp === 'performance' && <PerformanceApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />}
         </React.Suspense>
       )}
+      {isLoggedIn && <BirthdayAlarm api={API} />}
       <GlobalSearch
         open={searchOpen}
         onClose={() => setSearchOpen(false)}

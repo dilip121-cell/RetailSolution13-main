@@ -479,7 +479,7 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
         )}
 
         {activeTab === 'detail' && detailRow && (
-          <div className={`rounded-xl border ${cardBg} overflow-hidden`} data-testid="stockreport-detail-view">
+          <div className={`big-tab rounded-xl border ${cardBg} overflow-hidden`} data-testid="stockreport-detail-view">
             <div className={`flex items-start justify-between gap-3 px-6 py-4 border-b ${rowBorder} flex-wrap`}>
               <div className="flex items-start gap-3">
                 <button type="button" onClick={closeDetail} data-testid="stockreport-detail-back"
