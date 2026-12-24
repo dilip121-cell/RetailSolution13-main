@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
+import SupplierLedger from './components/SupplierLedger';
 import { flushSync } from 'react-dom';
 import './App.css';
 import axios from 'axios';
@@ -406,6 +407,7 @@ const PurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
     { id: 'gr', name: 'Goods Return', icon: Package },
     { id: 'payment', name: 'Payment', icon: CreditCard },
     { id: 'reports', name: 'Reports', icon: FileText },
+    { id: 'ledger', name: 'Ledger', icon: FileText },
     { id: 'gst', name: 'GST Return', icon: Receipt },
     { id: 'performance', name: 'Performance', icon: BarChart3 },
     { id: 'master', name: 'Master Data', icon: Settings },
@@ -1604,6 +1606,8 @@ const PurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
       )}
 
       {/* Reports Tab */}
+      {activeTab === 'ledger' && <SupplierLedger kind="gst" isDarkMode={isDarkMode} />}
+
       {activeTab === 'reports' && (
         <div className={`rounded-xl p-6 border ${cardClass}`}>
           <h2 className={`text-xl font-semibold mb-4 ${textClass}`}>Purchase Reports</h2>

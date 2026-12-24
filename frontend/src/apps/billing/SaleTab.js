@@ -643,7 +643,6 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
             </div>
           </div>
           <div className="pos-line"><span>Tot. Disc</span><b data-testid="pos-tot-disc">₹{totDisc.toFixed(2)}</b></div>
-          <div className="pos-line"><span>Final bill amount</span><b data-testid="pos-final-line">₹{shown.final.toFixed(2)}</b></div>
             {loyalty && !viewRec && (
               <div className={`mt-1 mb-1 px-2 py-1.5 rounded-md border ${isDarkMode ? 'border-amber-500/40 bg-amber-500/10' : 'border-amber-400 bg-amber-50'}`} data-testid="pos-loyalty-row">
                 <div className="flex items-center justify-between">
@@ -697,6 +696,7 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
             )}
           <div className="pos-line"><span>Taxable amt</span><b data-testid="pos-taxable">₹{shown.taxable.toFixed(2)}</b></div>
           <div className="pos-line"><span>GST amt</span><b data-testid="pos-gst">₹{shown.gst.toFixed(2)}</b></div>
+          <div className="pos-line pos-grand"><span>Final bill amount</span><b data-testid="pos-final-line">₹{shown.final.toFixed(2)}</b></div>
             {shown.credit > 0 && (
               <div className={`grid grid-cols-3 items-center py-1 border-t border-current/10`} data-testid="pos-adjust-row">
                 <div className={`text-[11px] col-span-1 ${palette.label} flex items-center gap-1`}>

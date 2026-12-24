@@ -51,10 +51,13 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   const [dParty, setDParty] = useState('');
   const [dSize, setDSize] = useState('');
   const [dMrp, setDMrp] = useState('');
+  const [dFrom, setDFrom] = useState('');
+  const [dTo, setDTo] = useState('');
+  const [allRows, setAllRows] = useState([]); // unfiltered, feeds the dropdowns
 
   const [applied, setApplied] = useState({
     query: '', item: '', brand: '', fit: '', colour: '', barcode: '',
-    party: '', size: '', mrp: '',
+    party: '', size: '', mrp: '', from: '', to: '',
   });
 
   const cardBg = isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-gray-200 shadow-sm';
@@ -69,9 +72,11 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await axios.get(`${API}/stock-summary`);
+      const res = await axios.get(`${API}/stock-summary`, { params: { date_from: applied.from, date_to: applied.to } });
       const data = res.data;
-      setSummary(Array.isArray(data) ? data : (data?.rows || data?.items || []));
+      const list = Array.isArray(data) ? data : (data?.rows || data?.items || []);
+      setSummary(list);
+      if (!applied.from && !applied.to) setAllRows(list);
     } catch (e) {
       console.error('Stock load failed', e);
       setSummary([]);
@@ -80,7 +85,7 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [applied.from, applied.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const q = (applied.query || '').trim().toLowerCase();
   const iName = (applied.item || '').trim().toLowerCase();
@@ -100,18 +105,18 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   const expandMode = onlySize || onlyParty;
 
   const passColumnFilters = (r) => {
-    if (iName && !((r.item || '').toLowerCase().includes(iName))) return false;
-    if (iBrand && !((r.brand || '').toLowerCase().includes(iBrand))) return false;
-    if (iFit && !((r.fit || '').toLowerCase().includes(iFit))) return false;
-    if (iColour && !((r.colour || r.color || '').toLowerCase().includes(iColour))) return false;
+    if (iName && (r.item || '').trim().toLowerCase() !== iName) return false;
+    if (iBrand && (r.brand || '').trim().toLowerCase() !== iBrand) return false;
+    if (iFit && (r.fit || '').trim().toLowerCase() !== iFit) return false;
+    if (iColour && (r.colour || r.color || '').trim().toLowerCase() !== iColour) return false;
     if (iBarcode) {
-      const codes = Array.isArray(r.barcodes) ? r.barcodes.join(' ').toLowerCase() : '';
+      const codes = (r.barcodes || []).map(c => String(c).toLowerCase());
       if (!codes.includes(iBarcode)) return false;
     }
-    if (iParty && !((r.party || '').toLowerCase().includes(iParty))) return false;
+    if (iParty && (r.party || '').trim().toLowerCase() !== iParty) return false;
     if (iSize) {
       const sizes = Object.keys(r.sizes_breakdown || {}).map(s => String(s).toLowerCase());
-      if (!sizes.some(s => s.includes(iSize))) return false;
+      if (!sizes.includes(iSize)) return false;
     }
     if (mrpExact !== null && !Number.isNaN(mrpExact)) {
       if (Number(r.mrp || 0) !== mrpExact) return false;
@@ -134,7 +139,7 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   const subRowsForExpand = (r) => {
     const entries = Object.entries(r.sizes_breakdown || {});
     if (onlySize) {
-      return entries.filter(([sz]) => String(sz).toLowerCase().includes(iSize));
+      return entries.filter(([sz]) => String(sz).toLowerCase() === iSize);
     }
     return entries;
   };
@@ -156,23 +161,25 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
   const applyFilters = () => {
     setApplied({
       query: dQuery, item: dItem, brand: dBrand, fit: dFit, colour: dColour,
-      barcode: dBarcode, party: dParty, size: dSize, mrp: dMrp,
+      barcode: dBarcode, party: dParty, size: dSize, mrp: dMrp, from: dFrom, to: dTo,
     });
   };
 
   const clearFilters = () => {
     setDQuery(''); setDItem(''); setDBrand(''); setDFit(''); setDColour('');
-    setDBarcode(''); setDParty(''); setDSize(''); setDMrp('');
-    setApplied({ query: '', item: '', brand: '', fit: '', colour: '', barcode: '', party: '', size: '', mrp: '' });
+    setDBarcode(''); setDParty(''); setDSize(''); setDMrp(''); setDFrom(''); setDTo('');
+    setApplied({ query: '', item: '', brand: '', fit: '', colour: '', barcode: '', party: '', size: '', mrp: '', from: '', to: '' });
   };
 
-  const hasAnyDraft = dItem || dBrand || dFit || dColour || dBarcode || dParty || dSize || dMrp !== '' || dQuery;
-  const hasAnyApplied = applied.item || applied.brand || applied.fit || applied.colour || applied.barcode || applied.party || applied.size || applied.mrp !== '' || applied.query;
+  const hasAnyDraft = dFrom || dTo || dItem || dBrand || dFit || dColour || dBarcode || dParty || dSize || dMrp !== '' || dQuery;
+  const hasAnyApplied = applied.from || applied.to || applied.item || applied.brand || applied.fit || applied.colour || applied.barcode || applied.party || applied.size || applied.mrp !== '' || applied.query;
   const isDirty = (
     dQuery !== applied.query || dItem !== applied.item || dBrand !== applied.brand ||
     dFit !== applied.fit || dColour !== applied.colour || dBarcode !== applied.barcode ||
-    dParty !== applied.party || dSize !== applied.size || dMrp !== applied.mrp
+    dParty !== applied.party || dFrom !== applied.from || dTo !== applied.to || dSize !== applied.size || dMrp !== applied.mrp
   );
+  const options = (pick) => [...new Set(allRows.flatMap((r) => [].concat(pick(r))).map((v) => String(v || '').trim()).filter(Boolean))]
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
   const handleEnter = (e) => { if (e.key === 'Enter') applyFilters(); };
 
   const tabs = [
@@ -275,51 +282,77 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
             </div>
             <div className="col-span-12 md:col-span-3">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Item Name</label>
-              <input value={dItem} onChange={(e) => setDItem(e.target.value)} onKeyDown={handleEnter}
-                placeholder="e.g. Shirt" data-testid="stockreport-filter-item"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dItem} onChange={(e) => setDItem(e.target.value)} data-testid="stockreport-filter-item"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.item).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-2">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Brand</label>
-              <input value={dBrand} onChange={(e) => setDBrand(e.target.value)} onKeyDown={handleEnter}
-                placeholder="e.g. Levi's" data-testid="stockreport-filter-brand"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dBrand} onChange={(e) => setDBrand(e.target.value)} data-testid="stockreport-filter-brand"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.brand).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-2">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Fit</label>
-              <input value={dFit} onChange={(e) => setDFit(e.target.value)} onKeyDown={handleEnter}
-                placeholder="Slim / Regular…" data-testid="stockreport-filter-fit"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dFit} onChange={(e) => setDFit(e.target.value)} data-testid="stockreport-filter-fit"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.fit).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-2">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Colour</label>
-              <input value={dColour} onChange={(e) => setDColour(e.target.value)} onKeyDown={handleEnter}
-                placeholder="Red / Navy…" data-testid="stockreport-filter-colour"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dColour} onChange={(e) => setDColour(e.target.value)} data-testid="stockreport-filter-colour"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.colour || r.color).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-2">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Barcode</label>
-              <input value={dBarcode} onChange={(e) => setDBarcode(e.target.value)} onKeyDown={handleEnter}
-                placeholder="Scan / type…" data-testid="stockreport-filter-barcode"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dBarcode} onChange={(e) => setDBarcode(e.target.value)} data-testid="stockreport-filter-barcode"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.barcodes || []).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-12 md:col-span-1">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>MRP</label>
-              <input type="number" value={dMrp} onChange={(e) => setDMrp(e.target.value)} onKeyDown={handleEnter}
-                placeholder="exact ₹" data-testid="stockreport-filter-mrp"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm text-right ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dMrp} onChange={(e) => setDMrp(e.target.value)} data-testid="stockreport-filter-mrp"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => String(r.mrp || '')).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-4">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Party (Supplier)</label>
-              <input value={dParty} onChange={(e) => setDParty(e.target.value)} onKeyDown={handleEnter}
-                placeholder="Supplier name…" data-testid="stockreport-filter-party"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dParty} onChange={(e) => setDParty(e.target.value)} data-testid="stockreport-filter-party"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => r.party).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
             </div>
             <div className="col-span-6 md:col-span-2">
               <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Size</label>
-              <input value={dSize} onChange={(e) => setDSize(e.target.value)} onKeyDown={handleEnter}
-                placeholder="M / 32 / XL…" data-testid="stockreport-filter-size"
-                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls} focus:outline-none focus:ring-2 focus:ring-indigo-500`} />
+              <select value={dSize} onChange={(e) => setDSize(e.target.value)} data-testid="stockreport-filter-size"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`}>
+                <option value="">All</option>
+                {options((r) => Object.keys(r.sizes_breakdown || {})).map((v) => <option key={v} value={v}>{v}</option>)}
+              </select>
+            </div>
+            <div className="col-span-6 md:col-span-2">
+              <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Purchased from</label>
+              <input type="date" value={dFrom} onChange={(e) => setDFrom(e.target.value)} data-testid="stockreport-filter-from"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`} />
+            </div>
+            <div className="col-span-6 md:col-span-2">
+              <label className={`text-[10px] uppercase tracking-wide ${textSub}`}>Purchased to</label>
+              <input type="date" value={dTo} onChange={(e) => setDTo(e.target.value)} data-testid="stockreport-filter-to"
+                className={`mt-0.5 w-full px-2 py-1.5 rounded-md border text-sm ${inputCls}`} />
             </div>
           </div>
 
@@ -342,12 +375,12 @@ const StockReportApp = ({ onBack, isDarkMode, toggleTheme }) => {
               <div className="text-base font-bold text-amber-500" data-testid="stockreport-total-returned">{totals.returned}</div>
             </div>
             <div className={`px-3 py-2 rounded-lg ${statBox}`}>
-              <div className={`text-[10px] uppercase ${textSub}`}>On Hand · MRP Value</div>
-              <div className={`text-base font-bold ${textMain}`} data-testid="stockreport-total-onhand">{totals.on_hand} · {fmt(totals.mrp_value)}</div>
+              <div className={`text-[10px] uppercase ${textSub}`}>On Hand · Purchase Value</div>
+              <div className={`text-base font-bold text-indigo-500`} data-testid="stockreport-total-purchase-value">{totals.on_hand} · {fmt(totals.purchase_value)}</div>
             </div>
             <div className={`px-3 py-2 rounded-lg ${statBox}`}>
-              <div className={`text-[10px] uppercase ${textSub}`}>Purchase Value</div>
-              <div className="text-base font-bold text-indigo-500" data-testid="stockreport-total-purchase-value">{fmt(totals.purchase_value)}</div>
+              <div className={`text-[10px] uppercase ${textSub}`}>On Hand · MRP Value</div>
+              <div className={`text-base font-bold ${textMain}`} data-testid="stockreport-total-onhand">{totals.on_hand} · {fmt(totals.mrp_value)}</div>
             </div>
           </div>
 

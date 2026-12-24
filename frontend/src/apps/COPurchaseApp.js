@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import SupplierLedger from '../components/SupplierLedger';
 import axios from 'axios';
 import { 
   Plus, Save, X, ChevronLeft, ChevronRight, Trash2, Search,
@@ -91,6 +92,7 @@ const COPurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
     { id: 'gr', name: 'Goods Return', icon: Package },
     { id: 'payment', name: 'Payment', icon: CreditCard },
     { id: 'reports', name: 'Reports', icon: FileText },
+    { id: 'ledger', name: 'Ledger', icon: FileText },
     { id: 'performance', name: 'Performance', icon: BarChart3 },
     { id: 'master', name: 'Master Data', icon: Settings },
   ];
@@ -1018,6 +1020,8 @@ const COPurchaseApp = ({ onBack, isDarkMode, toggleTheme, initialAction }) => {
       )}
 
       {/* Reports Tab */}
+      {activeTab === 'ledger' && <SupplierLedger kind="co" isDarkMode={isDarkMode} />}
+
       {activeTab === 'reports' && (
         <div className={`rounded-xl p-6 border ${cardClass}`}>
           <h2 className={`text-xl font-semibold mb-4 ${textClass}`}>Purchase Reports</h2>

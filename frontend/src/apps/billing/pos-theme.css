@@ -48,3 +48,6 @@
 .pos-f [data-testid="pos-loyalty-row"] *, .pos-f [data-testid="pos-loyalty-row"] input { font-family: 'RS Jakarta', 'Segoe UI', sans-serif; font-size: 14px; }
 .pos-f [data-testid="pos-loyalty-row"] button { min-height: 32px; padding: 0 10px; font-weight: 800; }
 .pos-f > div:first-child, .pos-f > div:first-child * { font-size: 14px; font-weight: 700; }
+.pos-grand { border-top: 2px solid #cbd5e1; padding-top: 6px; font-size: 17px; font-weight: 800; }
+.pos-f .pos-grand span, .pos-f .pos-grand b { font-weight: 800; }
+.pos-grand b { font-size: 24px; }

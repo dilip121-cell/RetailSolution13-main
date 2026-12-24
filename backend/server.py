@@ -2876,7 +2876,7 @@ async def stock_ledger():
 
 
 @api_router.get("/stock-summary")
-async def stock_summary():
+async def stock_summary(date_from: str = "", date_to: str = ""):
     """Returns one row per purchase/co-purchase BATCH.
 
     A "batch" is a single ref_item line entered during a Purchase or
@@ -2984,12 +2984,21 @@ async def stock_summary():
                 _bump_size(b, sz, 'customer_returned', 1)
                 # customer returns add back to in_stock - already counted in qty.
 
+    # Optional period: only stock entered between these dates.
+    def _in_period(p: Dict[str, Any], date_key: str) -> bool:
+        day = str(p.get(date_key) or p.get('created_at') or '')[:10]
+        return (not date_from or day >= date_from) and (not date_to or day <= date_to)
+
     for p in await db.find_all("purchases"):
+        if not _in_period(p, 'invoice_date'):
+            continue
         supplier = p.get('supplier') or ''
         for ri in (p.get('ref_items') or []):
             _ingest_ref_item(supplier, ri, 'item')
 
     for p in await db.find_all("co_purchases"):
+        if not _in_period(p, 'date'):
+            continue
         supplier = p.get('supplier') or ''
         for ri in (p.get('items') or []):
             _ingest_ref_item(supplier, ri, 'name')
