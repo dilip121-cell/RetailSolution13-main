@@ -72,7 +72,7 @@ const WhatsAppShareModal = ({
   title = 'Send WhatsApp Thank-you',
 }) => {
   const [tpl, setTpl] = useState(() => loadTemplate() || DEFAULT_TEMPLATE);
-  const [assets, setAssets] = useState(DEFAULT_ASSETS);
+  const [assets, setAssets] = useState([]);
   const [editing, setEditing] = useState(false);
   const [sending, setSending] = useState(false);
   const scope = useRef(null);
@@ -88,10 +88,9 @@ const WhatsAppShareModal = ({
         const s = res.data || {};
         if (cancelled) return;
         if (s.template) setTpl(s.template);
-        setAssets([
-          { src: s.thank_you_image || DEFAULT_ASSETS[0].src, name: 'thank-you.png', label: 'Thank-you card', slot: 'thank_you' },
-          { src: s.scan_image || DEFAULT_ASSETS[1].src, name: 'scan-to-connect.png', label: 'Scan-to-Connect (Instagram QR)', slot: 'scan' },
-        ]);
+        // only the Instagram QR the owner has uploaded
+        setAssets(s.scan_image && !s.scan_image.startsWith('/whatsapp/')
+          ? [{ src: s.scan_image, name: 'instagram-qr.png', label: 'Instagram QR', slot: 'scan' }] : []);
       } catch { /* keep defaults */ }
     })();
     return () => { cancelled = true; };

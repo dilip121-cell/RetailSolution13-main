@@ -15,6 +15,7 @@ import { AppWrapper, API, confirmAction } from '../App';
 import { getSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from '../utils/settings';
 import { RESOLUTIONS, applyResolution } from '../components/ResolutionPicker';
 import BillCustomize from '../components/BillCustomize';
+import BirthdayWish from '../components/BirthdayWish';
 import WelcomeScreenSettings from '../components/WelcomeScreenSettings';
 import WASettingsModal from '../components/WASettingsModal';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
@@ -22,9 +23,9 @@ import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
 const TABS = [
   { id: 'branding', label: 'Branding', icon: Building2 },
   { id: 'bill',     label: 'Bill Design', icon: Receipt },
-  { id: 'whatsapp', label: 'WhatsApp', icon: MessageCircle },
+  { id: 'whatsapp', label: 'WhatsApp After Sale', icon: MessageCircle },
+  { id: 'birthday', label: 'Birthday Wish', icon: MessageCircle },
   { id: 'welcome',  label: 'Welcome Screen', icon: MessageCircle },
-  { id: 'wamsg',    label: 'WhatsApp Messages & Loyalty', icon: MessageCircle },
   { id: 'barcode',  label: 'Barcode Sticker', icon: Tag },
   { id: 'system',   label: 'System', icon: Monitor },
 ];
@@ -554,26 +555,17 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
 
           {active === 'welcome' && <WelcomeScreenSettings isDarkMode={isDarkMode} />}
 
-          {active === 'wamsg' && <WASettingsModal inline open isDarkMode={isDarkMode} />}
 
           {/* --- WHATSAPP --- */}
           {active === 'whatsapp' && (
             <div className="space-y-4">
-              <Bool section="whatsapp" k="enabled" label="Enable WhatsApp 'Thank you' prompts after each sale" />
-              <div>
-                <label className={`text-xs font-medium ${label}`}>Thank-you Template</label>
-                <div className={`text-[11px] mb-1 ${textSub}`}>
-                  Placeholders: <code>{'{customer_name}'}</code>, <code>{'{firm_name}'}</code>, <code>{'{bill_no}'}</code>, <code>{'{total}'}</code>, <code>{'{date}'}</code>, <code>{'{points_earned}'}</code>, <code>{'{points_total}'}</code>, <code>{'{loyalty_block}'}</code>
-                </div>
-                <textarea
-                  value={draft.whatsapp?.thankYouTemplate ?? ''}
-                  onChange={(e) => update('whatsapp', 'thankYouTemplate', e.target.value)}
-                  rows={10}
-                  className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm font-mono ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`}
-                  data-testid="settings-whatsapp-template"
-                />
-              </div>
+              <Bool section="whatsapp" k="enabled" label="Ask to send a WhatsApp message after each sale" />
+              <WASettingsModal inline open isDarkMode={isDarkMode} />
             </div>
+          )}
+
+          {active === 'birthday' && (
+            <BirthdayWish draft={draft} isDarkMode={isDarkMode} onChange={(value) => { setDraft((prev) => ({ ...prev, birthday: value })); setDirty(true); }} />
           )}
 
           {/* --- BARCODE STICKER --- */}

@@ -147,18 +147,19 @@ const WASettingsModal = ({ open, onClose, isDarkMode, onLoyaltyChanged, inline =
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-700/40">
           <div className="flex items-center gap-2">
             <MessageCircle className="w-5 h-5 text-violet-500" />
-            <h3 className="text-lg font-semibold">WhatsApp Message Settings</h3>
+            <h3 className="text-lg font-semibold">After-sale WhatsApp Message</h3>
           </div>
           {!inline && <button data-testid="wa-settings-close" onClick={onClose} className="p-1 rounded hover:bg-slate-500/20"><X className="w-4 h-4" /></button>}
         </div>
 
         <div className={`px-5 py-4 space-y-5 ${inline ? '' : 'max-h-[75vh] overflow-y-auto'}`}>
-          <p className={`text-xs ${sub}`}>These two images and the message template are used both for the post-sale prompt and the per-bill &ldquo;Send Thank-you&rdquo; button in Customer Data → Purchase History.</p>
+          <p className={`text-xs ${sub}`}>The Instagram QR picture and the message below are used both for the post-sale prompt and the per-bill &ldquo;Send Thank-you&rdquo; button in Customer Data → Purchase History.</p>
 
           {/* Images */}
           <div className="grid grid-cols-2 gap-4" data-testid="wa-settings-images">
-            {(['thank_you', 'scan']).map(slot => {
-              const url = slot === 'thank_you' ? settings.thank_you_image : settings.scan_image;
+            {(['scan']).map(slot => {
+              const stored = slot === 'thank_you' ? settings.thank_you_image : settings.scan_image;
+              const url = String(stored || '').startsWith('/whatsapp/') ? '' : stored;
               const inputRef = slot === 'thank_you' ? thankRef : scanRef;
               return (
                 <div key={slot} className={`rounded-lg border ${isDarkMode ? 'border-slate-700' : 'border-gray-200'} overflow-hidden`}>

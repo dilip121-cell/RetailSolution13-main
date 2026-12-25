@@ -275,7 +275,7 @@ export const saveSettings = (patch) => {
 // (Fit / Brand / Colour dropdowns) on every device they log in from.
 // Only `display` stays per-device because it holds screen-resolution + theme
 // preferences that are legitimately device-specific.
-const SERVER_KEYS = ['auth', 'tax', 'branding', 'bill', 'whatsapp', 'barcode', 'masters'];
+const SERVER_KEYS = ['auth', 'tax', 'branding', 'bill', 'whatsapp', 'barcode', 'masters', 'birthday'];
 
 const _pickServerSlice = (s) => {
   const out = {};
