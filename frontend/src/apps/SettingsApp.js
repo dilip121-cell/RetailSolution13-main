@@ -16,6 +16,7 @@ import { getSettings, saveSettings, resetSettings, DEFAULT_SETTINGS } from '../u
 import { RESOLUTIONS, applyResolution } from '../components/ResolutionPicker';
 import BillCustomize from '../components/BillCustomize';
 import BirthdayWish from '../components/BirthdayWish';
+import AlertSettings from '../components/AlertSettings';
 import WelcomeScreenSettings from '../components/WelcomeScreenSettings';
 import WASettingsModal from '../components/WASettingsModal';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
@@ -25,6 +26,7 @@ const TABS = [
   { id: 'bill',     label: 'Bill Design', icon: Receipt },
   { id: 'whatsapp', label: 'WhatsApp After Sale', icon: MessageCircle },
   { id: 'birthday', label: 'Birthday Wish', icon: MessageCircle },
+  { id: 'alerts',   label: 'Alerts', icon: MessageCircle },
   { id: 'welcome',  label: 'Welcome Screen', icon: MessageCircle },
   { id: 'barcode',  label: 'Barcode Sticker', icon: Tag },
   { id: 'system',   label: 'System', icon: Monitor },
@@ -562,6 +564,10 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
               <Bool section="whatsapp" k="enabled" label="Ask to send a WhatsApp message after each sale" />
               <WASettingsModal inline open isDarkMode={isDarkMode} />
             </div>
+          )}
+
+          {active === 'alerts' && (
+            <AlertSettings draft={draft} isDarkMode={isDarkMode} onChange={(value) => { setDraft((prev) => ({ ...prev, alerts: value })); setDirty(true); }} />
           )}
 
           {active === 'birthday' && (

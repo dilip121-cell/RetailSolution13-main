@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import BirthdayAlarm from './components/BirthdayAlarm';
+import AlertCenter from './components/AlertCenter';
 import SupplierLedger from './components/SupplierLedger';
 import { flushSync } from 'react-dom';
 import './App.css';
@@ -59,6 +59,7 @@ const APPS = [
   { id: 'reminders', name: 'Reminders', icon: Calendar, color: 'from-amber-500 to-orange-600' },
   { id: 'calendar', name: 'Calendar', icon: Calendar, color: 'from-rose-500 to-orange-600' },
   { id: 'sale', name: 'Sale', icon: Tag, color: 'from-red-500 to-rose-600' },
+  { id: 'carry', name: 'Carryforward Stock', icon: Package, color: 'from-teal-500 to-emerald-700' },
   { id: 'settings', name: 'Settings', icon: Settings, color: 'from-slate-500 to-slate-700' },
 ];
 
@@ -2206,6 +2207,7 @@ function App() {
   const GSTFilingApp = React.lazy(() => import('./apps/GSTFilingApp'));
   const RemindersApp = React.lazy(() => import('./apps/RemindersApp'));
   const CalendarApp = React.lazy(() => import('./apps/CalendarApp'));
+  const CarryStockApp = React.lazy(() => import('./apps/CarryStockApp'));
   const SaleMarkdownApp = React.lazy(() => import('./apps/SaleMarkdownApp'));
   const SettingsApp = React.lazy(() => import('./apps/SettingsApp'));
   const PerformanceApp = React.lazy(() => import('./apps/PerformanceApp'));
@@ -2288,6 +2290,11 @@ function App() {
               <SaleMarkdownApp isDarkMode={isDarkMode} />
             </AppWrapper>
           )}
+          {currentApp === 'carry' && (
+            <AppWrapper appId="carry" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
+              <CarryStockApp isDarkMode={isDarkMode} />
+            </AppWrapper>
+          )}
           {currentApp === 'calendar' && (
             <AppWrapper appId="calendar" onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme}>
               <CalendarApp isDarkMode={isDarkMode} />
@@ -2296,7 +2303,7 @@ function App() {
           {currentApp === 'performance' && <PerformanceApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />}
         </React.Suspense>
       )}
-      {isLoggedIn && <BirthdayAlarm api={API} />}
+      {isLoggedIn && <AlertCenter api={API} />}
       <GlobalSearch
         open={searchOpen}
         onClose={() => setSearchOpen(false)}

@@ -1115,6 +1115,56 @@ async def sale_markdown(request: MarkdownRequest):
             "stickers": [{**line, "item": line.get("item") or line.get("name") or ""} for line in stickers]}
 
 
+# ==================== CARRY-FORWARD (OLD) STOCK ====================
+# Kept apart from purchases, so it never appears in Stock Report.
+
+class CarryImport(BaseModel):
+    rows: List[Dict[str, Any]]
+    replace: bool = False
+
+
+@api_router.get("/carry-stock")
+async def get_carry_stock():
+    return await db.find_all("carry_stock")
+
+
+@api_router.post("/carry-stock")
+async def import_carry_stock(request: CarryImport):
+    merged: Dict[str, Dict[str, Any]] = {}
+    for row in request.rows:
+        code = str(row.get("code") or "").strip()
+        try:
+            qty = int(float(row.get("qty") or 0))
+            mrp = float(row.get("mrp") or 0)
+            discount = float(row.get("discount") or 0)
+        except (TypeError, ValueError):
+            raise HTTPException(400, f"{code or 'A row'}: quantity, MRP and discount must be numbers")
+        if not code or qty <= 0:
+            continue
+        text = {k: str(row.get(k) or "").strip() for k in ("item", "brand", "fit", "colour", "size")}
+        if code in merged:
+            merged[code]["qty"] += qty
+            merged[code]["qty_left"] += qty
+        else:
+            merged[code] = {"id": str(uuid.uuid4()), "code": code, **text, "mrp": mrp,
+                            "discount": discount, "qty": qty, "qty_left": qty}
+    if not merged:
+        raise HTTPException(400, "No rows with a barcode and a quantity")
+    if request.replace:
+        await db.delete_many("carry_stock", {})
+    existing = {r.get("code") for r in await db.find_all("carry_stock")}
+    added = [row for code, row in merged.items() if code not in existing]
+    for row in added:
+        await db.insert_one("carry_stock", row)
+    return {"added": len(added), "skipped": len(merged) - len(added)}
+
+
+@api_router.delete("/carry-stock")
+async def clear_carry_stock():
+    await db.delete_many("carry_stock", {})
+    return {"success": True}
+
+
 @api_router.get("/barcodes/lookup-group/{code}")
 async def lookup_barcode_group(code: str):
     """Return the ENTIRE purchase-entry (or co_purchase item) that contains
@@ -1286,7 +1336,18 @@ async def lookup_barcode(code: str):
                     })
 
     if not candidates:
-        return None
+        old = await db.find_one("carry_stock", {"code": code})
+        if not old:
+            return None
+        left = int(old.get("qty_left") or 0)
+        return BarcodeLookup(
+            code=code, source="carry", purchase_id="", invoice_no="", supplier="",
+            item=old.get("item", ""), brand=old.get("brand", ""), fit=old.get("fit", ""),
+            colour=old.get("colour", ""), size=old.get("size", ""),
+            status="in_stock" if left > 0 else "sold",
+            selling_price=float(old.get("mrp") or 0), selling_discount=float(old.get("discount") or 0),
+            in_stock_count=max(left, 0),
+        )
     candidates.sort(key=lambda c: c["status_pref"])
     # Tally how many pieces with this exact `code` are in_stock vs total
     # across all purchases/co_purchases. The GR Entry app uses
@@ -1858,6 +1919,14 @@ async def _mark_purchase_barcodes_status(barcodes: List[str], status: str = "sol
 
     await _flip_collection("purchases", "ref_items")
     await _flip_collection("co_purchases", "items")
+
+    # Codes no purchase has: carried-forward old stock.
+    for code, count in needed.items():
+        old = await db.find_one("carry_stock", {"code": code}) if count > 0 else None
+        if old:
+            change = -count if status == "sold" else count
+            left = max(0, min(int(old.get("qty") or 0), int(old.get("qty_left") or 0) + change))
+            await db.update_one("carry_stock", {"code": code}, {"$set": {"qty_left": left}})
 
 
 def _current_fy_label(now: Optional[datetime] = None) -> str:
@@ -3291,7 +3360,7 @@ async def stock_sku_detail(item: str = "", brand: str = "", fit: str = "",
 # ==================== DATA EXPORT / IMPORT / CLEAR ====================
 
 ALL_COLLECTIONS = [
-    'suppliers', 'co_suppliers', 'items', 'purchases', 'grs', 'payments', 'roundoffs',
+    'suppliers', 'co_suppliers', 'carry_stock', 'items', 'purchases', 'grs', 'payments', 'roundoffs',
     'co_purchases', 'co_grs', 'daily_entries', 'expense_categories',
     'creditors', 'stock_info', 'employees', 'attendance', 'advances', 'salaries',
     'standalone_grs', 'standalone_co_grs',

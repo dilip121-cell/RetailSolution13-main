@@ -202,10 +202,12 @@ const SaleTab = ({ isDarkMode, pendingRecall, clearPendingRecall, adjustCredit, 
         const inStockForCode = pieces.filter(
           p => p.code === code && p.status === 'in_stock',
         ).length;
-        if (alreadyInCart >= inStockForCode) {
+        // old carried-forward stock has no purchase entry to count from
+        const inStock = b.source === 'carry' ? b.in_stock_count : inStockForCode;
+        if (alreadyInCart >= inStock) {
           setStockAlert({
             barcode: code,
-            reason: `Not enough balance — only ${inStockForCode} piece(s) of this barcode remain in stock.`,
+            reason: `Not enough balance — only ${inStock} piece(s) of this barcode remain in stock.`,
           });
           setScanCode('');
           return;

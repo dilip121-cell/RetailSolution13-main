@@ -20,6 +20,8 @@
 
 const { screen, app, BrowserWindow, Menu, dialog, shell, ipcMain } = require('electron');
 const path = require('path');
+const { execFile } = require('child_process');
+const { clipboard, nativeImage } = require('electron');
 const welcome = require('./welcome');
 const { pathToFileURL } = require('url');
 const crypto = require('crypto');
@@ -216,6 +218,27 @@ app.whenReady().then(async () => {
         fs.rmSync(file, { force: true });
       }
     });
+
+    // Put a birthday video (as a file) or picture on the clipboard, so it can
+    // be pasted into the WhatsApp chat with Ctrl+V.
+    ipcMain.handle('rsoln:share-file', async (_evt, name, bytes) => {
+      try {
+        const dir = path.join(app.getPath('downloads'), 'Birthday wishes');
+        fs.mkdirSync(dir, { recursive: true });
+        const file = path.join(dir, path.basename(String(name)).replace(/[^\p{L}\p{N}\p{M}._-]/gu, '-'));
+        fs.writeFileSync(file, Buffer.from(bytes));
+        await new Promise((resolve, reject) => execFile(
+          'powershell.exe', ['-NoProfile', '-Command', 'Set-Clipboard -LiteralPath $env:RS_SHARE_FILE'],
+          { env: { ...process.env, RS_SHARE_FILE: file }, windowsHide: true },
+          (err) => (err ? reject(err) : resolve()),
+        ));
+        return { file };
+      } catch (err) {
+        log.error('share failed', err);
+        return { error: String(err.message || err) };
+      }
+    });
+    ipcMain.handle('rsoln:copy-image', (_evt, dataUrl) => clipboard.writeImage(nativeImage.createFromDataURL(dataUrl)));
 
     ipcMain.handle('rsoln:snapshot-now', async () => {
       const p = await takeSnapshotNow(backendPort);

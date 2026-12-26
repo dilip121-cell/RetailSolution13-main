@@ -47,7 +47,7 @@ const SupplierCompare = ({ isDarkMode }) => {
     [...data.sales].sort((a, b) => clean(a.created_at).localeCompare(clean(b.created_at))).forEach((s) => {
       const date = s.created_at ? day(new Date(s.created_at)) : clean(s.date).slice(0, 10);
       (s.items || []).forEach((it) => {
-        if (it.returned || it.exchanged) return;
+        if (it.returned || it.exchanged || it.source === 'carry') return;
         const qty = Number(it.qty || 1);
         const gross = Number(it.total ?? it.sell_price ?? 0);
         const queue = lots[it.barcode] || [];

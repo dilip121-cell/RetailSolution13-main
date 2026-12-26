@@ -13,6 +13,8 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('rsoln', {
   isDesktop: true,
+  shareFile: (name, bytes) => ipcRenderer.invoke('rsoln:share-file', name, bytes),
+  copyImage: (dataUrl) => ipcRenderer.invoke('rsoln:copy-image', dataUrl),
   welcome: {
     get: () => ipcRenderer.invoke('rsoln:welcome-get'),
     save: (data) => ipcRenderer.invoke('rsoln:welcome-save', data),

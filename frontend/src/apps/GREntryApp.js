@@ -280,6 +280,10 @@ const GREntryApp = ({ onBack, isDarkMode, toggleTheme, onOpenApp }) => {
         setStockAlert({ barcode: code, reason: 'Unknown barcode — never received in stock.' });
         return;
       }
+      if (b.source === 'carry') {
+        setStockAlert({ barcode: code, reason: 'Old carried-forward stock — it has no supplier entry to return against.' });
+        return;
+      }
       if (b.status === 'sold') {
         setStockAlert({ barcode: code, reason: 'Already sold to a customer — cannot return to supplier.' });
         return;

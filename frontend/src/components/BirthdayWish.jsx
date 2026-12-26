@@ -160,17 +160,40 @@ const BirthdayWish = ({ draft, onChange, isDarkMode }) => {
     const recorder = new MediaRecorder(canvas.current.captureStream(30), { mimeType: type, videoBitsPerSecond: 2500000 });
     const parts = [];
     recorder.ondataavailable = (e) => parts.push(e.data);
-    recorder.onstop = () => {
+    recorder.onstop = async () => {
+      const blob = new Blob(parts, { type: type.split(';')[0] });
+      const fileName = `Birthday-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+      setBusy(false);
+      if (window.rsoln?.shareFile) {
+        const result = await window.rsoln.shareFile(fileName, new Uint8Array(await blob.arrayBuffer()));
+        if (result.error) { toast.error(`Video saved but not copied: ${result.error}`); return; }
+        openWhatsApp();
+        toast.success('Video copied. In the WhatsApp chat press Ctrl+V, then Enter.', { duration: 15000 });
+        return;
+      }
       const link = document.createElement('a');
-      link.href = URL.createObjectURL(new Blob(parts, { type: type.split(';')[0] }));
-      link.download = `Birthday-${name.replace(/[^\p{L}\p{N}]+/gu, '-')}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
+      link.href = URL.createObjectURL(blob);
+      link.download = fileName;
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-      setBusy(false);
-      toast.success('Video ready. Attach it in WhatsApp.');
+      toast.success('Video saved. Attach it in WhatsApp.');
     };
     recorder.start();
     setTimeout(() => recorder.stop(), SECONDS * 1000 - 100);
+  };
+
+  const sendCard = async () => {
+    started.current = performance.now() - 4000; // all words visible
+    draw(canvas.current.getContext('2d'), 4, scene.current);
+    const png = canvas.current.toDataURL('image/png');
+    if (window.rsoln?.copyImage) {
+      await window.rsoln.copyImage(png);
+      openWhatsApp();
+      toast.success('Picture copied. In the WhatsApp chat press Ctrl+V, then Enter.', { duration: 15000 });
+      return;
+    }
+    const link = Object.assign(document.createElement('a'), { href: png, download: 'Birthday-card.png' });
+    link.click();
   };
 
   const openWhatsApp = () => {
@@ -211,10 +234,10 @@ const BirthdayWish = ({ draft, onChange, isDarkMode }) => {
           {file && <button type="button" onClick={clearFile} className={`${btn} border border-slate-300`}>Remove background</button>}
         </div>
         <div className="flex gap-3 flex-wrap pt-2">
-          <button type="button" onClick={makeVideo} disabled={!person || busy} className={`${btn} bg-rose-600 text-white`} data-testid="wish-make">{busy ? 'Making video…' : '1. Make video'}</button>
-          <button type="button" onClick={openWhatsApp} disabled={!person} className={`${btn} bg-emerald-600 text-white`}>2. Open WhatsApp</button>
+          <button type="button" onClick={makeVideo} disabled={!person || busy} className={`${btn} bg-rose-600 text-white`} data-testid="wish-make">{busy ? 'Making video…' : 'Send video on WhatsApp'}</button>
+          <button type="button" onClick={sendCard} disabled={!person} className={`${btn} bg-emerald-600 text-white`} data-testid="wish-card">Send picture card</button>
         </div>
-        <p className="text-sm opacity-75">Save the video, open WhatsApp, attach the video and send. Press Save Settings to keep your messages and colours.</p>
+        <p className="text-sm opacity-75">The video or picture is copied for you: when the WhatsApp chat opens, press Ctrl+V and then Enter. Press Save Settings to keep your messages and colours.</p>
       </div>
       <canvas ref={canvas} width={SIZE} height={SIZE} className="w-full rounded-2xl" data-testid="wish-canvas" />
     </div>
