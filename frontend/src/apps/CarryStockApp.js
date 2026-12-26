@@ -57,6 +57,13 @@ const CarryStockApp = ({ isDarkMode }) => {
   const keys = useMemo(() => [...new Set(source.slice(0, 200).flatMap((r) => Object.keys(r || {})))], [source]);
   const rows = useMemo(() => source.map((r) => Object.fromEntries(FIELDS.map(([f]) => [f, map[f] ? r[map[f]] : f === 'qty' && !map.qty ? 1 : '']))), [source, map]);
 
+  // barcodes in the chosen file that are not loaded yet
+  const missing = useMemo(() => {
+    const have = new Set(stock.map((r) => r.code));
+    return new Set(rows.filter((r) => Number(r.qty) > 0).map((r) => String(r.code ?? '').trim()).filter((c) => c && !have.has(c)));
+  }, [rows, stock]);
+  const already = new Set(rows.map((r) => String(r.code ?? '').trim()).filter(Boolean)).size - missing.size;
+
   const choose = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -113,10 +120,15 @@ const CarryStockApp = ({ isDarkMode }) => {
             <thead><tr className="text-left border-b">{FIELDS.map(([f, l]) => <th key={f}>{l}</th>)}</tr></thead>
             <tbody>{rows.slice(0, 5).map((r, i) => <tr key={i} className="border-b border-slate-200">{FIELDS.map(([f]) => <td key={f}>{String(r[f] ?? '')}</td>)}</tr>)}</tbody>
           </table>
+          {map.code && (
+            <p className="mt-3 text-base font-bold" data-testid="carry-compare">
+              {missing.size} missing barcode(s) will be added. {already} already loaded {replace ? 'will be REPLACED.' : 'will stay as they are.'}
+            </p>
+          )}
           <div className="flex items-center gap-4 mt-3">
-            <button type="button" onClick={bring} disabled={!map.code} className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-bold disabled:opacity-40" data-testid="carry-import">Load into Carryforward Stock</button>
+            <button type="button" onClick={bring} disabled={!map.code || (!replace && !missing.size)} className="px-5 py-2.5 rounded-lg bg-indigo-600 text-white font-bold disabled:opacity-40" data-testid="carry-import">{replace ? 'Replace all old stock' : 'Add missing barcodes'}</button>
             <button type="button" onClick={() => setSource([])} className="px-4 py-2 rounded-lg border border-slate-300 font-bold">Cancel</button>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace the old stock already loaded</label>
+            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace everything already loaded (not normally needed)</label>
           </div>
         </div>
       )}
