@@ -18,6 +18,7 @@ import BillCustomize from '../components/BillCustomize';
 import BirthdayWish from '../components/BirthdayWish';
 import AlertSettings from '../components/AlertSettings';
 import WelcomeScreenSettings from '../components/WelcomeScreenSettings';
+import WallpaperSettings from '../components/WallpaperSettings';
 import WASettingsModal from '../components/WASettingsModal';
 import BarcodeStickerPreview from '../components/BarcodeStickerPreview';
 
@@ -27,7 +28,7 @@ const TABS = [
   { id: 'whatsapp', label: 'WhatsApp After Sale', icon: MessageCircle },
   { id: 'birthday', label: 'Birthday Wish', icon: MessageCircle },
   { id: 'alerts',   label: 'Alerts', icon: MessageCircle },
-  { id: 'welcome',  label: 'Welcome Screen', icon: MessageCircle },
+  { id: 'welcome',  label: 'Welcome & Wallpaper', icon: MessageCircle },
   { id: 'barcode',  label: 'Barcode Sticker', icon: Tag },
   { id: 'system',   label: 'System', icon: Monitor },
 ];
@@ -555,7 +556,7 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
             </div>
           )}
 
-          {active === 'welcome' && <WelcomeScreenSettings isDarkMode={isDarkMode} />}
+          {active === 'welcome' && <><WelcomeScreenSettings isDarkMode={isDarkMode} /><WallpaperSettings isDarkMode={isDarkMode} /></>}
 
 
           {/* --- WHATSAPP --- */}

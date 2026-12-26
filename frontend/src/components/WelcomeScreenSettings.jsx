@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { toast } from 'sonner';
 
 // Any picture becomes a PNG; optionally the plain white around it is removed.
-const toPng = (file, removeWhite) => new Promise((resolve, reject) => {
+export const toPng = (file, removeWhite) => new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => {
     const scale = Math.min(1, 1100 / Math.max(img.width, img.height));

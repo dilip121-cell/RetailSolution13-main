@@ -89,7 +89,7 @@ const LoginScreen = ({ onLogin, isDarkMode }) => {
     <div className="h-screen flex flex-col hub-bg">
       <TopStrip />
       <div className="flex-1 min-h-0 overflow-auto flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl p-8 w-full max-w-md border-2 border-slate-300 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)]">
+      <div className="rs-login-card bg-white rounded-2xl p-8 w-full max-w-md border-2 border-slate-300 shadow-[0_20px_50px_-12px_rgba(15,23,42,0.35)]">
         <div className="text-center mb-8">
           <img
             src={assetUrl('/rs-logo.png')}
