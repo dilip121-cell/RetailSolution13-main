@@ -376,8 +376,32 @@ def _check_password(password: str, stored: str) -> bool:
     return hmac.compare_digest(password.encode(), stored.encode())
 
 
+# Extra locks for single apps: no default, so open until a password is set.
+_APP_LOCKS = {"daily": "dailyPassword", "copurchase": "coPurchasePassword"}
+
+
 def _without_passwords(settings: dict) -> dict:
-    return {**settings, "auth": {k: "" for k in _PW_DEFAULTS}}
+    return {**settings, "auth": {k: "" for k in [*_PW_DEFAULTS, *_APP_LOCKS.values()]}}
+
+
+class UnlockRequest(BaseModel):
+    app: str
+    password: str
+
+
+@api_router.get("/auth/locks")
+async def get_app_locks():
+    auth = (await _load_app_settings()).get("auth") or {}
+    return {name: bool(auth.get(key)) for name, key in _APP_LOCKS.items()}
+
+
+@api_router.post("/auth/unlock")
+async def unlock_app(request: UnlockRequest):
+    auth = (await _load_app_settings()).get("auth") or {}
+    stored = auth.get(_APP_LOCKS.get(request.app, ""))
+    if stored and not _check_password(request.password, stored):
+        raise HTTPException(401, "Wrong password")
+    return {"success": True}
 
 
 @app.on_event("startup")
@@ -406,8 +430,12 @@ async def update_app_settings(payload: Dict[str, Any] = Body(...)):
     merged = _merge_settings(current, payload)
     merged["auth"] = {
         **(current.get("auth") or {}),
-        **{k: _hash_password(str(v)) for k, v in new_auth.items() if k in _PW_DEFAULTS and v},
+        **{k: _hash_password(str(v)) for k, v in new_auth.items()
+           if k in [*_PW_DEFAULTS, *_APP_LOCKS.values()] and v and v != "__off__"},
     }
+    for key in _APP_LOCKS.values():
+        if new_auth.get(key) == "__off__":
+            merged["auth"].pop(key, None)
     merged["key"] = "app"
     merged["updated_at"] = datetime.now(timezone.utc).isoformat()
     await db.upsert_one("settings", {"key": "app"}, merged)

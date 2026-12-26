@@ -224,3 +224,8 @@ html.rs-wall .pos-light .pos-side, html.rs-wall .pos-light .pos-table { backgrou
 
 /* A slightly larger password box */
 .rs-login-card { zoom: 1.2; }
+/* password screens sit to the left, so the picture stays in view */
+@media (min-width: 1100px) {
+  html.rs-wall .hub-bg > div:has(> .rs-login-card) { justify-content: flex-start; padding-left: 8%; }
+  html.rs-wall .hub-bg:has(> form.rs-login-card) { align-items: flex-start; padding-left: 8%; }
+}

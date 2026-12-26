@@ -19,8 +19,9 @@ export async function applyWallpaper() {
   const picture = await getPicture();
   const root = document.documentElement;
   root.classList.toggle('rs-wall', wallpaperOn());
-  if (picture) root.style.setProperty('--rs-picture', `url("${picture}")`);
-  else root.style.removeProperty('--rs-picture');
+  // without a chosen picture, show the bundled drawing of carry bags
+  const art = picture || new URL('wallpaper-bags.svg', document.baseURI).href;
+  root.style.setProperty('--rs-picture', `url("${art}")`);
 }
 
 export async function saveWallpaper({ picture, on }) {

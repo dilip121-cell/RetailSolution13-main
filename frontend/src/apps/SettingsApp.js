@@ -732,9 +732,27 @@ const SettingsApp = ({ onBack, isDarkMode, toggleTheme }) => {
                       className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`}
                     />
                   </div>
+                  <div>
+                    <label className={`text-xs font-medium ${label}`}>Daily Business Password</label>
+                    <input type="text" value={draft.auth?.dailyPassword === '__off__' ? '' : draft.auth?.dailyPassword ?? ''} placeholder="Leave blank to keep current"
+                      onChange={(e) => update('auth', 'dailyPassword', e.target.value)} data-testid="settings-auth-dailyPassword"
+                      className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`} />
+                    <label className={`mt-1 flex items-center gap-2 text-xs ${label}`}>
+                      <input type="checkbox" checked={draft.auth?.dailyPassword === '__off__'} onChange={(e) => update('auth', 'dailyPassword', e.target.checked ? '__off__' : '')} /> Remove this password
+                    </label>
+                  </div>
+                  <div>
+                    <label className={`text-xs font-medium ${label}`}>CO Purchase Password</label>
+                    <input type="text" value={draft.auth?.coPurchasePassword === '__off__' ? '' : draft.auth?.coPurchasePassword ?? ''} placeholder="Leave blank to keep current"
+                      onChange={(e) => update('auth', 'coPurchasePassword', e.target.value)} data-testid="settings-auth-coPurchasePassword"
+                      className={`mt-1 w-full px-3 py-2 rounded-lg border text-sm ${input} focus:outline-none focus:ring-2 focus:ring-blue-500/40`} />
+                    <label className={`mt-1 flex items-center gap-2 text-xs ${label}`}>
+                      <input type="checkbox" checked={draft.auth?.coPurchasePassword === '__off__'} onChange={(e) => update('auth', 'coPurchasePassword', e.target.checked ? '__off__' : '')} /> Remove this password
+                    </label>
+                  </div>
                 </div>
                 <div className={`text-[11px] mt-2 ${textSub}`}>
-                  Passwords are stored in MongoDB and apply on the next login from any device. Default Admin: <code>ADMIN</code> · Cashier: <code>CASHIER</code> · Purchase: <code>PO</code>.
+                  Passwords are stored in MongoDB and apply on the next login from any device. Default Admin: <code>ADMIN</code> · Cashier: <code>CASHIER</code> · Purchase: <code>PO</code>. Daily Business and CO Purchase open without a password until you set one.
                 </div>
               </div>
 

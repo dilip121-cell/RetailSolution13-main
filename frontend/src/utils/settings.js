@@ -105,6 +105,8 @@ export const DEFAULT_SETTINGS = {
     hubPassword: '',
     cashierPassword: '',
     purchasePassword: '',
+    dailyPassword: '',
+    coPurchasePassword: '',
   },
   // GST rates (in %) — Input GST is the default used by the Purchase wizard
   // for CGST / SGST / IGST fields, Output GST drives the POS billing

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import AlertCenter from './components/AlertCenter';
+import AppLock from './components/AppLock';
 import SupplierLedger from './components/SupplierLedger';
 import { flushSync } from 'react-dom';
 import './App.css';
@@ -2268,8 +2269,8 @@ function App() {
       ) : (
         <React.Suspense fallback={<div className={`min-h-screen flex items-center justify-center ${isDarkMode ? 'bg-slate-900 text-white' : 'bg-gray-100 text-gray-800'}`}>Loading...</div>}>
           {currentApp === 'purchase' && <PurchaseApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} initialAction={navParams} />}
-          {currentApp === 'co-purchase' && <COPurchaseApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} initialAction={navParams} />}
-          {currentApp === 'daily' && <DailyBusinessApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} />}
+          {currentApp === 'co-purchase' && <AppLock app="copurchase" title="CO Purchase App" onBack={handleBack}><COPurchaseApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} initialAction={navParams} /></AppLock>}
+          {currentApp === 'daily' && <AppLock app="daily" title="Daily Business" onBack={handleBack}><DailyBusinessApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} /></AppLock>}
           {currentApp === 'employee' && <EmployeeApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} initialAction={navParams} />}
           {currentApp === 'gr-entry' && <GREntryApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} onOpenApp={handleOpenApp} />}
           {currentApp === 'billing' && <BillingApp onBack={handleBack} isDarkMode={isDarkMode} toggleTheme={toggleTheme} backLabel={role === 'cashier' ? 'Logout' : 'Back'} initialAction={navParams} />}
