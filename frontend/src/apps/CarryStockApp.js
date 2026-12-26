@@ -26,6 +26,24 @@ const findRows = (json) => {
   return lists.sort((a, b) => b.length - a.length)[0] || [];
 };
 
+// Files grouped by purchase bill (bill → ref_items → barcodes) become one row
+// per barcode, counting only the pieces still in stock.
+const flatten = (bills) => {
+  if (!bills.some((b) => Array.isArray(b.ref_items))) return bills;
+  const byCode = new Map();
+  bills.forEach((bill) => (bill.ref_items || []).forEach((it) => (it.barcodes || []).forEach((b) => {
+    if (b.status && b.status !== 'in_stock') return;
+    if (!byCode.has(b.code)) {
+      byCode.set(b.code, {
+        barcode: b.code, qty: 0, item: it.item, brand: it.brand, fit: it.fit, colour: it.colour,
+        size: b.size, mrp: it.selling_price, discount: it.selling_discount,
+      });
+    }
+    byCode.get(b.code).qty += 1;
+  })));
+  return [...byCode.values()];
+};
+
 const CarryStockApp = ({ isDarkMode }) => {
   const [stock, setStock] = useState([]);
   const [source, setSource] = useState([]);
@@ -44,7 +62,7 @@ const CarryStockApp = ({ isDarkMode }) => {
     e.target.value = '';
     if (!file) return;
     try {
-      const list = findRows(JSON.parse((await file.text()).replace(/^\uFEFF/, ''))).filter((r) => r && typeof r === 'object');
+      const list = flatten(findRows(JSON.parse((await file.text()).replace(/^\uFEFF/, ''))).filter((r) => r && typeof r === 'object'));
       if (!list.length) { toast.error('No list of items found in this file'); return; }
       const names = Object.keys(list[0]);
       const guess = {};
